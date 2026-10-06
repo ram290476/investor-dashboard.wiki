@@ -2,18 +2,25 @@
 
 What the Investor Dashboard is designed to do, based on the mockups and notes under `design/ai-generated/` (especially `ui_investor-dashboard-ui_README.md`, `Main.dc.html`, and `Mobile.dc.html`). Those files are **design references**; the live site is the zero-build app in `apps/web/`. Sample numbers in the mockups are not live market data.
 
+Screenshots below are the design-roadmap captures on `main` ([`docs/design-roadmap/`](https://github.com/ram290476/investor-dashboard/tree/main/docs/design-roadmap)) — the same images used on the [Dashboard roadmap](https://github.com/users/ram290476/projects/4) issues. They show **design sample data**, not the live lake.
+
 | Source | Role |
 |--------|------|
 | `design/ai-generated/ui_investor-dashboard-ui_README.md` | Desktop / mobile layout summary |
 | `design/ai-generated/Main.dc.html` | Hi-fi desktop stock view (fluid ~1440 wide) |
 | `design/ai-generated/Mobile.dc.html` | Phone glance view (390×844), earlier two-stock layout |
 | `apps/web/` | Deployable Cognito-gated UI (subset of the full design) |
+| `docs/design-roadmap/*.png` | Annotated screenshots for roadmap issues |
 
-Related: [Data collectors API keys](Data-collectors-API-keys), [Continuous deployment](Continuous-deployment), [Deployment issues](Deployment-issues).
+Related: [Data collectors API keys](Data-collectors-API-keys), [Continuous deployment](Continuous-deployment), [Deployment issues](Deployment-issues), [Dashboard roadmap](https://github.com/users/ram290476/projects/4).
 
 ## Purpose
 
 A **private, data-driven market dashboard** for watching focus names (design centers on **TSLA** and **SPCX**, with a personal watchlist beyond that), reading **price and macro context on one time axis**, and seeing **company-specific and news signals** without leaving a single dark desktop shell. Sign-in is required; preferences are per account.
+
+![Full desktop stock view (design sample data)](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-full.png)
+
+*Full desktop artboard — header, watchlist, chart + signals, and macro/theme panels ([#27](https://github.com/ram290476/investor-dashboard/issues/27)).*
 
 ## Desktop stock view (design)
 
@@ -25,12 +32,16 @@ Layout from the Main artboard / README, top to bottom:
 - Market / session context and a path into **data freshness** (batch job schedule)
 - Account menu: **My tickers** (add · pin · reorder), **Display** (time zone · colors), and related settings
 
+*(Visible at the top of the [full desktop shot](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-full.png).)*
+
 ### 2. My tickers (watchlist strip)
 
 - Horizontal strip of tickers; selecting one drives **everything below** for that symbol only
 - **Pinned** symbols (gold star, design cap **6**) stay at the front of the bar
 - **Add / pin** opens settings to search tickers, pin, reorder, or remove
 - Each chip shows symbol, short name, and price / change styling
+
+Roadmap: [#24 Watchlist pin, reorder, and My tickers settings UX](https://github.com/ram290476/investor-dashboard/issues/24).
 
 ### 3. Selected-stock overview
 
@@ -51,6 +62,10 @@ One chart stack, shared time axis:
 
 Overlay groups in the design include tabs such as Market, averages, rates, inflation, vol, FX/oil, tariffs/geo, company-specific, and news — each with detail cards below.
 
+![Chart overlays, period chips, and under-chart lanes](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-chart-overlays.png)
+
+*Price chart with overlay tabs, catalyst markers, and lanes ([#17](https://github.com/ram290476/investor-dashboard/issues/17), [#19](https://github.com/ram290476/investor-dashboard/issues/19)).*
+
 ### 5. Signals column (beside the chart)
 
 | Block | What it does |
@@ -58,8 +73,12 @@ Overlay groups in the design include tabs such as Market, averages, rates, infla
 | **Net macro pressure** | Single score / word (−1 headwind … +1 tailwind) summarizing macro effect on the selected name |
 | **Regime pills** | Compact regime labels (rates, inflation, geo tone, etc.) |
 | **Top drivers** | Ranked macro / factor drivers for the selected symbol |
-| **Catalyst sensitivity** | Typical |1-day| move around catalyst types |
+| **Catalyst sensitivity** | Typical \|1-day\| move around catalyst types |
 | **Recent catalysts** | Latest events tagged to the selected symbol |
+
+![Signals column: pressure, regimes, drivers, catalysts](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-signals.png)
+
+*Signals column for the selected symbol ([#18](https://github.com/ram290476/investor-dashboard/issues/18)).*
 
 ### 6. Macro and theme panels (detail cards)
 
@@ -81,6 +100,10 @@ Collapsible / dismissible cards that deepen an overlay group:
 
 Company panels switch with the selected stock (robotaxi / fundamentals for TSLA; ops and contracts for SPCX).
 
+![Macro and theme detail panels](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-macro-panels.png)
+
+*Detail cards under the chart — market, rates, inflation, company themes, news ([#20](https://github.com/ram290476/investor-dashboard/issues/20), [#21](https://github.com/ram290476/investor-dashboard/issues/21), [#22](https://github.com/ram290476/investor-dashboard/issues/22)).*
+
 ### 7. Drawers (collapsed by default)
 
 | Drawer | What it does |
@@ -91,6 +114,8 @@ Company panels switch with the selected stock (robotaxi / fundamentals for TSLA;
 | **About this data** | Provenance / methodology notes |
 | **Schedule / data refresh** | Batch job list (H1, D4, …) with last/next run and status |
 
+Roadmap: [#19](https://github.com/ram290476/investor-dashboard/issues/19) (calendar), [#23](https://github.com/ram290476/investor-dashboard/issues/23) (other drawers). Layout context is in the [full desktop shot](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-full.png).
+
 ### 8. Display preferences
 
 - **Time zone** (design: PT / ET; live prefs also support IANA zones via the API)
@@ -99,6 +124,10 @@ Company panels switch with the selected stock (robotaxi / fundamentals for TSLA;
 ## Mobile glance view (design)
 
 `Mobile.dc.html` is a **phone** artboard (~390×844) with a **four-tab** glance layout. It still reflects an earlier **two-stock** (TSLA / SPCX) focus rather than the full desktop watchlist. Treat it as the mobile direction: quick status, not a full parity port of every desktop panel.
+
+![Mobile four-tab glance view](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/mobile-glance.png)
+
+*Phone glance mockup ([#25](https://github.com/ram290476/investor-dashboard/issues/25)).*
 
 ## Trend metrics the design expects from the backend
 
@@ -111,6 +140,8 @@ The mock computes demo series in the browser; production is meant to read a serv
 - **Effect** ≈ ρ(90D) × 1M z; **net pressure** ≈ tanh(Σ effect / 3)
 
 Design note: refresh after daily price jobs (**D4**) and macro release jobs (**M1**). Not every catalog job is wired in the live stack yet — see `docs/operations.md`.
+
+Roadmap: [#26 Serving layer: trend_metrics](https://github.com/ram290476/investor-dashboard/issues/26). The [signals screenshot](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-signals.png) shows how those metrics surface in the UI.
 
 ## What the live `apps/web` app ships today
 
@@ -128,11 +159,11 @@ The production static app is Cognito-signed-in and reads `/dashboard`, `/status`
 | Display prefs | Up/down palette + time zone saved via `/prefs` |
 | Add ticker | Prefs update (capped list server-side) |
 
-**Not fully built in `apps/web` yet** (still design-forward): rich overlay tabs, catalyst markers/calendar, regime pills, correlation drawer, robotaxi/SpaceX theme cards, mobile tab shell, and the full Schedule drawer UX. Empty charts usually mean the lake has no `serving/dashboard.json` yet (backfill / keys) — see [Deployment issues](Deployment-issues).
+**Not fully built in `apps/web` yet** (still design-forward): rich overlay tabs, catalyst markers/calendar, regime pills, correlation drawer, robotaxi/SpaceX theme cards, mobile tab shell, and the full Schedule drawer UX. Tracked on [Dashboard roadmap](https://github.com/users/ram290476/projects/4) / [#27](https://github.com/ram290476/investor-dashboard/issues/27). Empty charts usually mean the lake has no `serving/dashboard.json` yet (backfill / keys) — see [Deployment issues](Deployment-issues).
 
 ## Design vs data honesty
 
-- Mockup figures are **samples** except a few dated facts called out in the UI README.
+- Mockup figures and these screenshots are **samples** except a few dated facts called out in the UI README.
 - Do not publish `design/` as the site; Deploy publishes `apps/web/` only ([Continuous deployment](Continuous-deployment)).
 - Dark industrial chrome, monospace stats, and accessible up/down colors are intentional product vocabulary from the canvas.
 
