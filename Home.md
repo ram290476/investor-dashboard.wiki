@@ -1,5 +1,6 @@
 # Investor Dashboard wiki
 
+- [Dashboard features](Dashboard-features) — what the product does (from `design/` mockups) and what `apps/web` ships today
 - [Continuous integration](Continuous-integration) — CI workflow: triggers, checks, and what it does not deploy
 - [Continuous deployment](Continuous-deployment) — Deploy production: OIDC, bootstrap rules, image push, site publish
 - [Data collectors API keys](Data-collectors-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
