@@ -1,4 +1,4 @@
-# API keys
+# Data collectors API keys
 
 Provider credentials live in **SSM Parameter Store** as SecureStrings under `/invdash/api-keys/<name>`. Terraform only creates placeholders (`REPLACE_ME`); real values are never committed to Git, GitHub secrets, or the static site.
 
