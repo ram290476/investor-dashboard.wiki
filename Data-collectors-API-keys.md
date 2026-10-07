@@ -79,3 +79,6 @@ aws lambda invoke --function-name invdash-daily-prices --payload '{}' /tmp/daily
 A daily checker emails the security topic before each key’s due date (14 / 7 / 3 / 1 / 0 days, then daily when overdue). Periods: SAM.gov 90 days, Alpaca 180 days, others 365 days. Source of truth for “last rotated” is the SSM parameter’s last-modified time.
 
 Canonical table in-repo: `docs/architecture-infrastructure.md` (API key rotation) and `infra/terraform/variables.tf` (`var.api_keys`).
+
+
+See also: [Data collectors](Data-collectors) — job overview, lake layout, operations and known gaps.

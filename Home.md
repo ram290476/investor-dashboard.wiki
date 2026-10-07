@@ -3,6 +3,7 @@
 - [Dashboard features](Dashboard-features) — what the product does (from `design/` mockups) and what `apps/web` ships today
 - [Continuous integration](Continuous-integration) — CI workflow: triggers, checks, and what it does not deploy
 - [Continuous deployment](Continuous-deployment) — Deploy production: OIDC, bootstrap rules, image push, site publish
+- [Data collectors](Data-collectors) — how collectors run, lake layout, job table, planned feeds (#41), operations and known gaps
 - [Data collectors API keys](Data-collectors-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
 - [Build issues](Build-issues) — CI, image, and PR check failures with remediations
 - [Deployment issues](Deployment-issues) — Terraform, OIDC Deploy, Cognito/site cutover issues with remediations
