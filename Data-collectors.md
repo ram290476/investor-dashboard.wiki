@@ -135,4 +135,4 @@ AWS_PROFILE=invdash-admin infra/terraform/scripts/rotate-key.sh sam-gov
 
 ## Related plans
 
-- [Implementation plan: trend metrics serving layer (#26)](Implementation-plan:-trend-metrics-serving-layer-(%2326)) — daily FRED macro (D1), M1 release-series fix, trend-metrics refactor, triggers and schema v3.
+- [Implementation plan: trend metrics serving layer (#26)](Implementation:-trend-metrics-serving-layer-(%2326)) — daily FRED macro (D1), M1 release-series fix, trend-metrics refactor, triggers and schema v3.
