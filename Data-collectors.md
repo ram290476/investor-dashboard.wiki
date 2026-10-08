@@ -132,3 +132,7 @@ AWS_PROFILE=invdash-admin infra/terraform/scripts/rotate-key.sh sam-gov
 - **`sec_user_agent` must be set.** It defaults to `""`, which makes `http_client` fall back to a placeholder User-Agent. SEC requires a real contact (`investor-dashboard <contact email>` in tfvars and the `TERRAFORM_TFVARS` secret) before H3 ships.
 - **SAM.gov limits.** The basic `sam-gov` key allows 10 calls a day and expires every 90 days. D5 must budget about 3 calls per run and report `partial` (not crash) when the key has expired.
 - **Planned jobs look broken.** H1/H2/H3/D5/M1 (and D1, D2, D3, W1) appear as "not yet collected" with a `next_run`. A stopgap "not set up yet" label is proposed in #41.
+
+## Related plans
+
+- [Implementation plan: trend metrics serving layer (#26)](Implementation-plan:-trend-metrics-serving-layer-(%2326)) — daily FRED macro (D1), M1 release-series fix, trend-metrics refactor, triggers and schema v3.
