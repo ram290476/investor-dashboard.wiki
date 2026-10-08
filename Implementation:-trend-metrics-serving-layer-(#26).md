@@ -14,7 +14,7 @@ Related wiki pages: [Data collectors](Data-collectors), [Dashboard features](Das
 
 ## Decisions (Ram, Oct 7, 2026)
 
-These resolve Open questions 1 and 2. The rest of the plan has been updated to match.
+These resolve Open questions 1, 2, 4 and 10. The rest of the plan has been updated to match.
 
 **Decision 1. Driver trend arrows keep the z-score rule.**
 - Macro driver `trend_state` / `days_in_state` stay on today's rule: **up** if `z_1m > +0.5`, **down** if `z_1m < −0.5`, else **flat**.
@@ -23,7 +23,7 @@ These resolve Open questions 1 and 2. The rest of the plan has been updated to m
 
 **Decision 2. CPI and the other monthly releases** (`CPI_YOY`, `CORE_CPI_YOY`, `PCE_YOY`, `CORE_PCE_YOY`, trade):
 - **Their own trend:** `release_trend` is **accelerating** if this release's YoY is above the previous release's, **decelerating** if below, otherwise unchanged. `release_streak` counts consecutive releases in that direction.
-- **Link to TSLA and SPCX, measured from past releases by release date.** For each historical release on date T0 (from `available_date`, using adjusted closes on NYSE sessions), compute three returns:
+- **Link to each ticker, measured from past releases by release date** (originally TSLA and SPCX; extended to every watchlist ticker by Decision 3). For each historical release on date T0 (from `available_date`, using adjusted closes on NYSE sessions), compute three returns:
   - **week before** `ret_wk` over T−5..T−1 = `close(T−1) / close(T−6) − 1`;
   - **days before** `ret_pre` over T−2..T−1 = `close(T−1) / close(T−3) − 1`;
   - **release day** `ret_t0` over T0 = `close(T0) / close(T−1) − 1` (releases print at 08:30 ET, before the open).
@@ -31,6 +31,13 @@ These resolve Open questions 1 and 2. The rest of the plan has been updated to m
   Each return is related to the release **surprise** (actual − consensus) and to the **trend direction** (accelerating / decelerating).
 - **Storage:** the results go in a new curated **`release_links`** table (see §3.2).
 - **Monthly releases are excluded from the daily 30/90-day rolling correlation.** Their `corr_30d`, `corr_90d` and `effect` are null in the daily driver rows, so they do not enter `net_pressure`. Whether release links should feed net pressure later is new Open question 9.
+
+**Decision 3. Every per-ticker calculation covers every watchlist ticker.**
+- Release links (each release's own trend plus the T−5..T−1, T−2..T−1 and T0 links) and **all other per-ticker calculations** must work for **every ticker in any user's watchlist**, not only TSLA and SPCX. The other calculations are: correlation, effect, direction and strength, correlation drift, net pressure and its history, and the `PX:<T>` price pill.
+- **Ticker set:** a new `universe.watchlist_universe()` returns the defaults (`BASE_TICKERS` TSLA, SPCX) plus the union of all users' prefs tickers (`user_ticker_union()`, DynamoDB `invdash-user-prefs`). Unlike today's `collection_universe()["equities"]`, it **also keeps index-proxy ETFs a user has added** (e.g. SPY). Those get per-ticker metrics too, but an ETF is never its own driver. The existing `MAX_USER_TICKERS` cap (25 beyond the defaults) still applies. Dropped tickers are logged, counted in the job result, and shown as "over the ticker cap" rather than silently missing.
+- **Newly added tickers** get links and metrics once their price backfill lands. A `job:BACKFILL` event that wrote rows (`batches>0`) triggers a links-only run of release-day and a trend-metrics run. Failing that, the next M1 or trend run picks them up.
+- **Short history:** fewer than **12 past releases** with usable prices for a ticker means empty (null) link stats for that ticker, shown as "not enough releases yet (n/12)". The per-release event rows are still stored.
+- Correlation with each watchlist ticker (today's behaviour) is confirmed. No extra TSLA/SPCX-only columns are served.
 
 ---
 
@@ -108,8 +115,8 @@ Notation: `v_t` is the series value on session `t` (series' own calendar, carrie
 | 15 | Regime chips | rule table per theme, from series metrics: Rates (DGS2 `chg_1m`), Curve (T10Y2Y sign/`chg_1m` with DGS2/DGS10: bull/bear steepening/flattening), Inflation (CPI_YOY `chg_3m`: sticky/cooling/heating), Volatility (VIXCLS state), Dollar (DTWEXBGS state), Trade tension / Geo tone (H3 `events_daily` counts vs 90-day mean) | per rule | series, events | **New, phase 4** (thresholds are an open question) |
 | 16 | Sparkline history | last 252 `value` per series, last 252 `net_pressure` per ticker | 252 | 1, 11 | **New** (G7) |
 | 17 | `release_trend`, `release_streak` (monthly releases) | `accelerating` if YoY_t > YoY_{t−1}, `decelerating` if <, `unchanged` if =; streak = number of consecutive releases with the same non-`unchanged` direction | per release | release history | **New** (decision 2) |
-| 18 | Release-window returns per (release, ticker) | `ret_wk` = close(T−1)/close(T−6) − 1 (T−5..T−1); `ret_pre` = close(T−1)/close(T−3) − 1 (T−2..T−1); `ret_t0` = close(T0)/close(T−1) − 1 | per release | M1 release dates, TSLA/SPCX `adj_close` | **New** (decision 2) |
-| 19 | Release link stats per (series, ticker, window) | `corr_surprise` = Pearson(return, surprise) over past releases with a surprise; `beta_surprise` = OLS slope; `mean_ret_accel`, `mean_ret_decel` and `hit_rate` (proposed: share of releases where the return sign is opposite to the surprise sign, i.e. hotter-than-expected inflation → lower stock); `n_releases`; null below 12 releases | all past releases (≤ 5 years) | rows 17–18 | **New** (decision 2) |
+| 18 | Release-window returns per (release, ticker) | `ret_wk` = close(T−1)/close(T−6) − 1 (T−5..T−1); `ret_pre` = close(T−1)/close(T−3) − 1 (T−2..T−1); `ret_t0` = close(T0)/close(T−1) − 1 | per release | M1 release dates, `adj_close` for every watchlist ticker | **New** (decisions 2, 3) |
+| 19 | Release link stats per (series, ticker, window) | `corr_surprise` = Pearson(return, surprise) over past releases with a surprise; `beta_surprise` = OLS slope; `mean_ret_accel`, `mean_ret_decel` and `hit_rate` (proposed: share of releases where the return sign is opposite to the surprise sign, i.e. hotter-than-expected inflation → lower stock); `n_releases`; null below 12 releases for that ticker | all past releases (≤ 5 years) | rows 17–18 | **New** (decisions 2, 3) |
 
 `PX:<T>` rows stay as they are (#48 contract): `trend_state`, `days_in_state`, `since`, `from_start`, `vs_ma20`, `close`, `ma20`, `ma50`.
 
@@ -144,11 +151,13 @@ Other changes:
 - Set `available_date = release_ts` date. Trend joins on `available_date`, not `obs_date`, which removes the look-ahead.
 - Backfill 5 years once from the BLS/BEA history endpoints (BLS v2 allows 20 years per request with the `bls` key).
 - **Release trend (decision 2):** add `release_trend` and `release_streak` per release row (§2 row 17).
-- **Release links (decision 2):** after writing releases, recompute `curated/release_links/` for **TSLA and SPCX**.
-  - Read their adjusted closes from `curated/prices_daily/` via `lake.read_prices`.
+- **Release links (decisions 2, 3):** after writing releases, recompute `curated/release_links/` for **every ticker in `watchlist_universe()`** (defaults plus all users' prefs tickers, including user-added ETFs, capped by `MAX_USER_TICKERS`).
+  - Read the tickers from prefs (`user_ticker_union()`; release-day gets `reads_prefs = true`, see §5) and their adjusted closes from `curated/prices_daily/` via `lake.read_prices`.
+  - **Links-only mode:** when invoked by a `Job Finished` event for `BACKFILL` with `batches>0`, release-day makes **no BLS/BEA/Census calls and reads no API keys**. It only recomputes `release_links` from the stored releases and current prices, so a newly added ticker gets links as soon as its history lands. It emits `Job Finished` with `job: "M1"` and `mode: "links"`. status-feed records that as `last_links_run` without moving M1's `last_run`, and trend-metrics (trigger `job:M1`) re-embeds the links.
   - For every past release with a T0 session and at least 6 prior sessions, compute `ret_wk`, `ret_pre` and `ret_t0` (§2 row 18).
   - Aggregate per (series, ticker, window) against surprise and trend direction (§2 row 19).
-  - Full deterministic recompute, idempotent: a few hundred rows.
+  - Full deterministic recompute, idempotent. About 60 releases × 4–6 series × up to 34 tickers is roughly 12k event rows and 600 summary rows, which is small.
+  - A ticker with fewer than 12 usable releases keeps its event rows but gets null summary stats.
   - Releases without a consensus (`surprise` null) still count for the trend-direction stats but not the surprise stats.
 
 **Triggers** (fixes G9)
@@ -172,16 +181,16 @@ Other changes:
 | `serving/trend_metrics/series/series_id=<S>/metrics.parquet` | TREND | (series_id, date) | `series_id, date, value, units, chg_1w, chg_1m, chg_3m, chg_1m_disp, z_1w, z_1m, z_3m, range_pct_1y, trend_state (z rule), days_in_state, since, release_trend, release_streak (release series only)` |
 | `serving/trend_metrics/ticker=<T>/trend_metrics.parquet` | TREND (exists) | (series_id, ticker, date) | Current columns plus `direction, strength, corr_drift, drift_flag` |
 | `serving/trend_metrics/ticker=<T>/pressure.parquet` | TREND | (ticker, date) | `ticker, date, net_pressure, sum_effect, n_drivers` |
-| `serving/trend_metrics/latest/<T>.json` | TREND (exists) | one per ticker | `{ticker, date, rows:[…driver rows + PX:<T>…], pressure:{net, net_1m_ago, delta_1m, biggest_tailwind, biggest_headwind, n_drivers}, pressure_history:[{date, net}] (252)}` |
-| `serving/trend_metrics/series/latest.json` | TREND | one file | `{as_of, series:{<S>:{label, units, kind, latest:{…series fields…}, history:[{date, value}] (252), release:{trend, streak, links:{TSLA:{wk,pre,t0}, SPCX:{…}}} (release series only)}}, regimes:[…] (phase 4)}` |
+| `serving/trend_metrics/latest/<T>.json` | TREND (exists) | one per ticker | `{ticker, date, rows:[…driver rows + PX:<T>…], pressure:{net, net_1m_ago, delta_1m, biggest_tailwind, biggest_headwind, n_drivers}, pressure_history:[{date, net}] (252), release_links:{<S>:{wk, pre, t0, n_releases}} (that ticker only; null stats when n < 12)}` — written for **every** watchlist ticker |
+| `serving/trend_metrics/series/latest.json` | TREND | one file | `{as_of, series:{<S>:{label, units, kind, latest:{…series fields…}, history:[{date, value}] (252), release:{trend, streak} (release series only; per-ticker links live in `latest/<T>.json`)}}, regimes:[…] (phase 4)}` |
 
-Driver rows in `latest/<T>.json` keep every existing field name. Additions are only additive, so the current `renderDrivers` and the trend pill keep working.
+Per-ticker data stays in per-ticker files, so payload grows linearly with the watchlist rather than ticker × series in the shared block. Driver rows in `latest/<T>.json` keep every existing field name. Additions are only additive, so the current `renderDrivers` and the trend pill keep working.
 
 ### 3.3 dashboard_build integration and `schema_version`
 
 - `SCHEMA_VERSION` goes from **2 to 3** (additive):
   - `tickers[T].trend` = the latest doc, including the new `pressure` and `pressure_history`;
-  - new top-level `macro = serving/trend_metrics/series/latest.json` (shared, not repeated per ticker). For release series it embeds the `release_links` summary, which trend-metrics reads from `curated/release_links/summary/`.
+  - new top-level `macro = serving/trend_metrics/series/latest.json` (shared, not repeated per ticker). Release series carry their trend and streak. Each `tickers[T].trend.release_links` carries that ticker's links, read by trend-metrics from `curated/release_links/summary/` for every watchlist ticker.
 - `build_snapshot(..., macro=None)`: absent input means `macro: null`. Never raise. This respects the known prefs-api 500-on-missing-file issue.
 - Size budget: about 23 series × 252 points ≈ 6k numbers shared, plus 252 pressure points per ticker. Round to 4 significant digits. Target under 400 KB gzipped for 25 tickers, asserted in a test.
 - The web app checks `schema_version >= 3` before reading `macro`, and falls back to today's behaviour otherwise.
@@ -197,7 +206,7 @@ Driver rows in `latest/<T>.json` keep every existing field name. Additions are o
 - **Performance:**
   - Read macro once.
   - Compute series metrics once (not per ticker), which removes the N × series duplication from G6.
-  - Pair metrics are O(tickers × series × days).
+  - Pair metrics are O(tickers × series × days), with tickers = `watchlist_universe()` (up to 2 defaults + 25 user tickers + user-added ETFs).
   - Keep 2048 MB / 600 s. Expect under 60 s at 25 tickers.
   - Emit metrics `series_count`, `tickers`, `duration_ms`, `null_effect_rows`.
 - **Cost:**
@@ -221,7 +230,9 @@ Driver rows in `latest/<T>.json` keep every existing field name. Additions are o
   - byte-identical rerun;
   - empty macro still produces ETF and PX rows (keep the existing test).
 - **`test_macro_daily.py` (new):** FRED payload parsing (including `"."` missing values), incremental window, upsert dedupe, revision overwrite, federal-holiday skip, emits `job="D1"`.
-- **`test_release_day.py` (extend):** YoY derivation, the id map to `DRIVERS`, history retained, `available_date`; `release_trend` / `release_streak` (accelerating, decelerating, unchanged breaks the streak); window returns T−5..T−1, T−2..T−1 and T0 on a fixture with a holiday inside the window; a release with no prior sessions is skipped; null surprise excluded from surprise stats only; `n_releases < 12` gives null stats; idempotent rerun.
+- **`test_release_day.py` (extend):** YoY derivation, the id map to `DRIVERS`, history retained, `available_date`; `release_trend` / `release_streak` (accelerating, decelerating, unchanged breaks the streak); window returns T−5..T−1, T−2..T−1 and T0 on a fixture with a holiday inside the window; a release with no prior sessions is skipped; null surprise excluded from surprise stats only; `n_releases < 12` gives null stats for that ticker; links computed for a non-default prefs ticker (e.g. NVDA) and a user-added ETF (SPY); a BACKFILL-triggered links-only run makes no provider calls, reads no keys and emits `mode: "links"`; cap overflow reports dropped tickers; idempotent rerun.
+- **`test_universe_and_client.py` (extend):** `watchlist_universe()` = defaults + prefs union including index-proxy ETFs, deduped, capped, dropped list returned.
+- **`test_trend_metrics.py` (extend):** every ticker in `watchlist_universe()` gets a `latest/<T>.json` (not only `equities`), and an ETF ticker is not its own driver.
 - **`test_dashboard_build.py` (extend):** schema v3 contract (JSON-schema fixture at `services/data-jobs/tests/fixtures/dashboard.v3.schema.json`), `macro: null` when missing, size budget.
 - **Jobs-module test (terraform):** `terraform validate` plus a plan check that the BACKFILL rule carries the numeric filter.
 - **JS (`apps/web/*.test.js`):** v2/v3 compatibility in a small `trend-model.js` helper (pure functions: pick top drivers, direction labels, bp formatting, drift flags).
@@ -236,7 +247,7 @@ Driver rows in `latest/<T>.json` keep every existing field name. Additions are o
 | Net macro pressure (#18) | `trend.pressure.net`, `delta_1m`, `biggest_tailwind/headwind`, `pressure_history` | Label: Tailwind > 0.15, Headwind < −0.15, else Neutral. The bar runs −1…1. |
 | Top drivers (#18; replaces `renderDrivers`) | driver rows: `label`, `value`, `units`, `trend_state`, `days_in_state`, `chg_1m_disp`, `effect`, `direction`, `strength` | Sorted by \|effect\|, top 5, matching `desktop-signals.png`. |
 | Regime chips (#18) | `macro.regimes[]` | Phase 4. |
-| Macro & theme panels (#20) | `macro.series[S].latest` and `.history`; for CPI/PCE also `.release` | Sparklines, range percentile bar, trend state. Inflation panel: "Accelerating · 3 releases" and a small TSLA/SPCX table (week before, days before, release day vs surprise, with `n`). |
+| Macro & theme panels (#20) | `macro.series[S].latest` and `.history`; for CPI/PCE also `.release` | Sparklines, range percentile bar, trend state. Inflation panel: "Accelerating · 3 releases" and a small table for the **selected watchlist ticker** from `tickers[T].trend.release_links` (week before, days before, release day vs surprise, with `n`). Below 12 releases it shows "not enough releases yet (n/12)"; a just-added ticker shows "links appear after its history loads". |
 | All driver trends drawer (#23) | all driver rows | Sortable by effect, z_1m, corr_90d, days_in_state. |
 | Correlation drift drawer (#23) | `corr_30d`, `corr_90d`, `corr_drift`, `drift_flag` | |
 | Under-chart pressure lane (#17) | `pressure_history` aligned to `price_history` dates | |
@@ -286,6 +297,8 @@ Driver rows in `latest/<T>.json` keep every existing field name. Additions are o
 
   This gives per-job folder isolation from M1.
 - **release-day:** narrow `write_prefixes` from `curated/macro_daily/` to `["curated/macro_daily/source=releases/", "curated/release_links/"]` (plus the existing raw/releases paths). Add `curated/prices_daily/` to `read_prefixes` for the release-window returns. Keep read access to the legacy path for one cycle.
+  - **Set `reads_prefs = true`** (it is `false` today). The jobs module then grants read-only access to the prefs table (`for_each … if j.reads_prefs`), which `user_ticker_union()` needs.
+  - Add trigger `job:BACKFILL?batches>0` for the links-only mode.
 - **trend-metrics:** add read prefix `curated/release_links/summary/`.
 - **dashboard-build:** add the read prefix `serving/trend_metrics/series/` and change the trigger to `job:BACKFILL?batches>0`.
 - **`modules/jobs`:**
@@ -311,7 +324,7 @@ Driver rows in `latest/<T>.json` keep every existing field name. Additions are o
 - **Least privilege:**
   - trend-metrics keeps no API keys and only `serving/trend_metrics/` write access;
   - macro-daily gets only `fred` and its own `source=fred/` prefix;
-  - M1 is narrowed to `source=releases/`.
+  - M1 is narrowed to `source=releases/` and `release_links/`. Its new prefs access is the existing read-only `reads_prefs` grant: it reads ticker symbols only, never other prefs fields. Links-only runs use no API keys.
   - Each role carries `invdash-workload-boundary`.
 - **No secrets:** the FRED key is read only through `app/api_keys.api_key("fred")` (SSM SecureString, about 5-minute cache). It is never logged, never written to raw payloads (strip `api_key` from stored request URLs), and never put in event details.
 - **Data validation:**
@@ -370,7 +383,9 @@ flowchart LR
   D1 --> MF[(curated/macro_daily/<br/>source=fred/)]
   M1 --> MR[(curated/macro_daily/<br/>source=releases/<br/>YoY + available_date)]
   PX --> M1
-  M1 --> RL[(curated/release_links/<br/>T-5..T-1, T-2..T-1, T0<br/>vs surprise and trend)]
+  PREFS[(DynamoDB user prefs<br/>defaults + every watchlist ticker)] --> M1
+  PREFS --> TM
+  M1 --> RL[(curated/release_links/<br/>every watchlist ticker<br/>T-5..T-1, T-2..T-1, T0<br/>vs surprise and trend)]
   RL --> TM
   D4 --> PX[(curated/prices_daily/)]
   BF --> PX
@@ -380,6 +395,7 @@ flowchart LR
   D4 -. job:D4 .-> TM
   RC -. job:RECONCILE .-> TM
   BF -. "job:BACKFILL (batches>0)" .-> TM
+  BF -. "job:BACKFILL (batches>0)<br/>links-only" .-> M1
   MF --> TM[trend-metrics TREND<br/>series → pair → pressure]
   MR --> TM
   PX --> TM
@@ -400,9 +416,9 @@ flowchart LR
 
 | Phase | PR | Contents | Acceptance criteria |
 |---|---|---|---|
-| 1 | **PR-A: Daily macro inputs (D1)** | `functions/macro_daily/`, `var.jobs.macro-daily`, tests, trend trigger `job:D1` | After the 5-year backfill, `curated/macro_daily/source=fred/` has 13 series. The D1 row in Data freshness is `ok`. `latest/TSLA.json` contains DGS10/VIXCLS rows with non-null z and effect. |
-| 1 | **PR-B: M1 release series fix + release_links** | YoY ids, full history, `available_date`, `source=releases/` path, legacy read for one cycle; `release_trend` / `release_streak`; new `curated/release_links/` (events + summary) for TSLA and SPCX with T−5..T−1, T−2..T−1 and T0 returns vs surprise and trend direction; write prefixes narrowed to `source=releases/` + `release_links/`, read `curated/prices_daily/` | `CPI_YOY` / `CORE_CPI_YOY` / `PCE_YOY` / `CORE_PCE_YOY` appear in series metrics with `release_trend` and `release_streak`. After the 5-year backfill, `release_links` has events for about 60 CPI releases per ticker and summary rows for every (series, ticker, window); stats are null when n < 12. The look-ahead regression test passes. |
-| 2 | **PR-C: trend_metrics refactor to (series_id, date)** | series → pair → pressure stages; driver `trend_state` stays on the z rule (decision 1); monthly release series excluded from rolling correlation, effect and net pressure (decision 2); `release` block from `release_links` in `series/latest.json`; `units`, `label`, `chg_1m_disp`, `direction`, `strength`, `corr_drift`; pressure block and history; `series/latest.json`; byte-identical rerun | All §3.5 tests pass. SPCX gets non-null series z. Driver `trend_state` values are unchanged against today's output on the same inputs. Release series have null `effect`. Existing `latest/<T>.json` fields are unchanged. |
+| 1 | **PR-A: Daily macro inputs (D1)** | `functions/macro_daily/`, `var.jobs.macro-daily`, tests, trend trigger `job:D1` | After the 5-year backfill, `curated/macro_daily/source=fred/` has 13 series. The D1 row in Data freshness is `ok`. Every watchlist ticker's `latest/<T>.json` (not only TSLA/SPCX) contains DGS10/VIXCLS rows with non-null z, and non-null effect once 90 sessions of prices exist. |
+| 1 | **PR-B: M1 release series fix + release_links** | YoY ids, full history, `available_date`, `source=releases/` path, legacy read for one cycle; `release_trend` / `release_streak`; new `curated/release_links/` (events + summary) for **every watchlist ticker** (defaults + prefs union via `watchlist_universe()`) with T−5..T−1, T−2..T−1 and T0 returns vs surprise and trend direction; links-only mode on `job:BACKFILL?batches>0` (status-feed records `mode: "links"` as `last_links_run`); `universe.watchlist_universe()`; write prefixes narrowed to `source=releases/` + `release_links/`; read `curated/prices_daily/`; **`reads_prefs = true`** | `CPI_YOY` / `CORE_CPI_YOY` / `PCE_YOY` / `CORE_PCE_YOY` appear in series metrics with `release_trend` and `release_streak`. After the 5-year backfill, `release_links` has events for about 60 CPI releases per ticker and summary rows for every (series, watchlist ticker, window); stats are null when that ticker has n < 12. A ticker added through prefs gets release links within one links-only run after its backfill batches land, or at the latest by the next M1/trend run. The look-ahead regression test passes. |
+| 2 | **PR-C: trend_metrics refactor to (series_id, date)** | series → pair → pressure stages; driver `trend_state` stays on the z rule (decision 1); monthly release series excluded from rolling correlation, effect and net pressure (decision 2); `release` block from `release_links` in `series/latest.json`; `units`, `label`, `chg_1m_disp`, `direction`, `strength`, `corr_drift`; pressure block and history; `series/latest.json`; byte-identical rerun | All §3.5 tests pass. Every `watchlist_universe()` ticker, including user-added ETFs, gets `latest/<T>.json`. SPCX gets non-null series z. Driver `trend_state` values are unchanged against today's output on the same inputs. Release series have null `effect`. Existing `latest/<T>.json` fields are unchanged. |
 | 2 | **PR-D: Triggers and concurrency** | `modules/jobs` numeric-filter trigger syntax and per-job reserved concurrency; `backfill` emits `batches`; trend `job:BACKFILL?batches>0`; same filter on dashboard-build | Idle backfill no longer starts dashboard-build. Adding a ticker produces its `latest/<T>.json` within about 20 minutes of the backfill batches landing. |
 | 3 | **PR-E: dashboard_build schema v3** | `macro` block, `trend.pressure`, size budget, JSON-schema fixture, read prefix `serving/trend_metrics/series/` | `schema_version: 3`. v2 clients are unaffected. Under 400 KB gzipped at 25 tickers. Missing input gives `null`, not a 500. |
 | 3 | **PR-F: Schema docs** | Trend metrics schema wiki section; `operations.md`; Data collectors and Dashboard features updates | #26 "Document schema" box checked. |
@@ -415,18 +431,19 @@ Order: A and B can run in parallel, then C, then D, then E and F, then G and H. 
 - **FRED/BLS rate limits or outages** delay D1/M1. Mitigation: incremental windows, retry with backoff, and `partial` status in status-feed.
 - **Small samples for release links:** about 60 releases in 5 years, and fewer with a consensus value. Mitigation: show `n`, null stats below 12 releases, and label them as historical association, not a forecast.
 - **Historical consensus gaps:** the Cleveland Fed nowcast may not be available for every past release, so surprise-based stats can have smaller `n` than trend-direction stats.
-- **Payload growth** in `dashboard.json`. Mitigation: shared `macro` block, rounding, a size test.
+- **Payload growth** in `dashboard.json` as watchlists grow (Decision 3). Mitigation: shared `macro` block, per-ticker links only in per-ticker docs, rounding, a size test at the 25-ticker cap.
+- **Ticker cap:** more than 25 user tickers beyond the defaults means some get no metrics. Mitigation: dropped tickers are reported in the job result and status, and the UI says "over the ticker cap".
 - **A deploy without `jobs_image_uri`** would destroy the jobs. The workflow guard already exists; never run a local full apply.
 - **SPCX's short price history** keeps correlation null for about 90 sessions. The UI shows "building history".
 
 ### Open questions
 1. ~~**Driver trend rule:** switch `trend_state` for drivers to the design's 20/50-DMA rule, or keep z-based?~~ **Resolved Oct 7, 2026 (decision 1):** keep the z-score rule for driver arrows; 20/50 only on the per-ticker price pill.
-2. ~~**Correlation basis for monthly release series:** daily as-of diffs, release-day returns only, or exclude?~~ **Resolved Oct 7, 2026 (decision 2):** monthly releases show their own accelerating/decelerating trend and streak. Their link to TSLA/SPCX is measured from past releases (T−5..T−1, T−2..T−1, T0 vs surprise and trend direction) and stored in `release_links`. They are excluded from the daily 30/90-day rolling correlation.
+2. ~~**Correlation basis for monthly release series:** daily as-of diffs, release-day returns only, or exclude?~~ **Resolved Oct 7, 2026 (decision 2):** monthly releases show their own accelerating/decelerating trend and streak. Their link to each watchlist ticker (decision 3) is measured from past releases (T−5..T−1, T−2..T−1, T0 vs surprise and trend direction) and stored in `release_links`. They are excluded from the daily 30/90-day rolling correlation.
 3. **Which job id for daily FRED macro:** reuse `D1` (Morning macro & calendars, 07:00) as proposed, or split rates into `D3` (09:15, overnight rates EFFR/SOFR) and FRED into `D1`?
-4. **Correlation targets:** the design says "with TSLA and SPCX". Is per-watchlist-ticker correlation (current behaviour) acceptable, or should TSLA/SPCX columns also be served for every series?
+4. ~~**Correlation targets:** the design says "with TSLA and SPCX". Is per-watchlist-ticker correlation acceptable?~~ **Resolved Oct 7, 2026 (decision 3):** correlation with each watchlist ticker is confirmed. No extra TSLA/SPCX-only columns.
 5. **Regime chip thresholds** (rates easing, curve bull steepening, inflation sticky, trade tension elevated): who signs off, and should they live in config instead of code?
 6. **Direction/strength thresholds** for the tailwind/headwind bars (0.25 / 0.75 / 1.5 proposed).
 7. **Retention:** keep the full history Parquet per ticker forever, or cap at 5 years like `MAX_PRICE_ROWS = 1260`?
 8. **Debounce:** if more triggers are added later (H1 intraday?), is an SQS debounce worth the admin-only boundary change?
 9. **Release links and net pressure:** should `release_links` stats ever contribute to `net_pressure` (e.g. on release days), or stay display-only? (Follows from decision 2; display-only until decided.)
-10. **Release links ticker set:** fixed to TSLA and SPCX per decision 2. Should other watchlist tickers be added later?
+10. ~~**Release links ticker set:** fixed to TSLA and SPCX per decision 2. Should other watchlist tickers be added later?~~ **Resolved Oct 7, 2026 (decision 3):** every watchlist ticker (defaults + prefs), with new tickers picked up after their backfill.
