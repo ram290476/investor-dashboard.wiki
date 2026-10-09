@@ -147,7 +147,8 @@ Roadmap: [#26 Serving layer: trend_metrics](https://github.com/ram290476/investo
 
 The Cognito-gated application reads `/dashboard`, `/chart/{ticker}`, `/status`, and `/prefs`.
 The following features are implemented on main by [#73](https://github.com/ram290476/investor-dashboard/pull/73)
-and [#74](https://github.com/ram290476/investor-dashboard/pull/74) (the #27 roadmap PR). Their
+and [#74](https://github.com/ram290476/investor-dashboard/pull/74) (the #27 roadmap PR), with
+the observed-sentiment correction in [#75](https://github.com/ram290476/investor-dashboard/pull/75). Their
 production deployments still require approval; a merge is not proof of deployment.
 
 | Implemented | Notes |
@@ -159,7 +160,7 @@ production deployments still require approval; a merge is not proof of deploymen
 | Signals | Net pressure, numerical ranked effects, price/macro regime pills, paired-release sensitivity and recent catalysts |
 | Detail panels | Market comparisons, full-window moving averages, rates, inflation/release links, volatility, dollar/oil and policy-uncertainty proxy |
 | Company themes | Tesla reported fundamentals and scoped events; SpaceX launch events and existing government awards; explicit missing operating feeds |
-| News sentiment | Seven-calendar-day rolling history and `NEWS:SENTIMENT` overlay; ticker-scoped finite scores, up to 90 observed dates |
+| News sentiment | Seven-calendar-day rolling history and `NEWS:SENTIMENT` overlay; ticker-scoped finite scores, up to 90 observed dates; unobserved dates remain gaps, isolated observations are visible, dated legend |
 | Drawers | Sortable all drivers, correlation drift, catalysts and methodology; open state survives redraws without losing chart choices |
 | Schedules | Header data timestamp opens schedule/source-health settings; separate refresh reloads serving documents |
 | Display | Six persistent themes and up/down/time-zone preferences |
