@@ -143,23 +143,38 @@ Design note: refresh after daily price jobs (**D4**) and macro release jobs (**M
 
 Roadmap: [#26 Serving layer: trend_metrics](https://github.com/ram290476/investor-dashboard/issues/26). The [signals screenshot](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-signals.png) shows how those metrics surface in the UI.
 
-## What the live `apps/web` app ships today
+## Implemented application scope
 
-The production static app is Cognito-signed-in and reads `/dashboard`, `/status`, and `/prefs`. It implements a **focused subset** of the design:
+The Cognito-gated application reads `/dashboard`, `/chart/{ticker}`, `/status`, and `/prefs`.
+The following features are implemented on main by [#73](https://github.com/ram290476/investor-dashboard/pull/73)
+and [#74](https://github.com/ram290476/investor-dashboard/pull/74) (the #27 roadmap PR). Their
+production deployments still require approval; a merge is not proof of deployment.
 
-| Live today | Notes |
+| Implemented | Notes |
 |------------|--------|
-| Sign-in gate | Cognito PKCE; password-only MFA for the app at present |
-| Watchlist | User `tickers` from prefs; select one to focus the page |
-| Price history chart | Daily closes (incl. multi-year backfill when lake is filled) |
-| Summary stats | Period returns / range-style cards from published history |
-| Macro drivers panel | From dashboard snapshot when trend rows exist |
-| Company fundamentals table | Quarterly rows when collectors have published them |
-| Data freshness | Job last-run status from `/status` |
-| Display prefs | Up/down palette + time zone saved via `/prefs` |
-| Add ticker | Prefs update (capped list server-side) |
+| Sign-in gate | Cognito PKCE; password-only sign-in (MFA off) at present |
+| Watchlist | Horizontal, keyboard/touch/mouse accessible strip; external fixed Add/pin control; 25 per account, non-destructive grandfathering |
+| Price chart | Periods, overlay groups, volume/short-interest/options/pressure lanes and filterable catalyst markers |
+| Fundamentals | Seven generic quarterly overlay choices with explicit availability; bottom table intentionally removed by #71 |
+| Signals | Net pressure, numerical ranked effects, price/macro regime pills, paired-release sensitivity and recent catalysts |
+| Detail panels | Market comparisons, full-window moving averages, rates, inflation/release links, volatility, dollar/oil and policy-uncertainty proxy |
+| Company themes | Tesla reported fundamentals and scoped events; SpaceX launch events and existing government awards; explicit missing operating feeds |
+| News sentiment | Seven-calendar-day rolling history and `NEWS:SENTIMENT` overlay; ticker-scoped finite scores, up to 90 observed dates |
+| Drawers | Sortable all drivers, correlation drift, catalysts and methodology; open state survives redraws without losing chart choices |
+| Schedules | Header data timestamp opens schedule/source-health settings; separate refresh reloads serving documents |
+| Display | Six persistent themes and up/down/time-zone preferences |
+| Mobile | Chart / Signals / Calendar / More tabs retained for the new panels |
 
-**Not fully built in `apps/web` yet** (still design-forward): rich overlay tabs, catalyst markers/calendar, regime pills, correlation drawer, robotaxi/SpaceX theme cards, mobile tab shell, and the full Schedule drawer UX. Tracked on [Dashboard roadmap](https://github.com/users/ram290476/projects/4) / [#27](https://github.com/ram290476/investor-dashboard/issues/27). Empty charts usually mean the lake has no `serving/dashboard.json` yet (backfill / keys) — see [Deployment issues](Deployment-issues).
+**Not live measurements:** Tesla robotaxi fleet/state-permit/regional-FSD counts, active
+satellite counts and a measured SpaceX launch-cadence series have no structured published
+feed. Design sample counts are never used as substitutes. Sensitivity reports finite
+release-linked correlations and sample sizes (minimum 12 paired releases), not fabricated
+typical absolute moves or causal forecasts. Existing provider failures remain tracked in #69.
+
+Implementation captures under `docs/design-roadmap/issue-27/` use captured live market
+data and real stored news scores with mock authentication/preferences. They do not prove
+production sign-in or deployment. See [operations](https://github.com/ram290476/investor-dashboard/blob/main/docs/operations.md)
+for serving contracts, source gaps and marker alignment.
 
 ## Design vs data honesty
 
