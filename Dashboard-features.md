@@ -148,8 +148,12 @@ Roadmap: [#26 Serving layer: trend_metrics](https://github.com/ram290476/investo
 The Cognito-gated application reads `/dashboard`, `/chart/{ticker}`, `/status`, and `/prefs`.
 The following features are implemented on main by [#73](https://github.com/ram290476/investor-dashboard/pull/73)
 and [#74](https://github.com/ram290476/investor-dashboard/pull/74) (the #27 roadmap PR), with
-the observed-sentiment correction in [#75](https://github.com/ram290476/investor-dashboard/pull/75). Their
-production deployments still require approval; a merge is not proof of deployment.
+the observed-sentiment correction in [#75](https://github.com/ram290476/investor-dashboard/pull/75).
+The combined production deployment [37871740984](https://github.com/ram290476/investor-dashboard/actions/runs/37871740984)
+succeeded after user approval on October 9, 2026 UTC. Published application assets match
+main `1eeea95` byte-for-byte. The deployed dashboard builder then published schema-v3
+serving data with 26 TSLA and 10 SPCX observed sentiment points. This verifies deployment
+and serving data, not a fresh production Cognito sign-in.
 
 | Implemented | Notes |
 |------------|--------|
