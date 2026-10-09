@@ -1,6 +1,8 @@
 # Themes
 
-Application color themes for the Investor Dashboard: what is designed, what `apps/web` ships today, and what is still open. The primary source is [#64 Unify dashboard themes and Cognito login branding](https://github.com/ram290476/investor-dashboard/issues/64); the earlier theme spec [#31](https://github.com/ram290476/investor-dashboard/issues/31) and the Account settings issue [#36](https://github.com/ram290476/investor-dashboard/issues/36) add detail. Status is as of **Oct 8, 2026** (`main` @ `ad70947`).
+Application color themes for the Investor Dashboard. Implementation status has been refreshed
+for #64 / PR #65 and #71. The earlier design proposals and source-issue notes below are retained
+as historical context; the current implementation and Done vs open sections supersede them.
 
 Screenshots are from [`docs/design-roadmap/`](https://github.com/ram290476/investor-dashboard/tree/main/docs/design-roadmap) on `main`. The theme renders show **design sample data** recolored at render time; they are **not** production theme support.
 
@@ -16,7 +18,10 @@ Related: [Dashboard features](Dashboard-features), [Continuous deployment](Conti
 - **Theming changes colors only.** It does not change financial calculations, data collection, chart behavior, typography, density, or layout.
 - **Cognito login** gets a fixed dark brand that matches Industrial Dark. A signed-in user's chosen theme is not carried into Cognito.
 
-**Today:** production has a single hard-coded dark palette plus the up/down palette switch. The six themes exist only as design tokens, generated CSS, contrast reports, and screenshots. See [Implementation notes](#implementation-notes).
+**Today:** PR #65 implemented all six persistent application themes, the selector, semantic
+panel/chart colors and classic Cognito branding. Managed Login v2 remains opt-in. Issue #71
+extends categorical colors to every overlay and tokenizes light/dark shadows and the backdrop.
+The original design screenshots below are still design references, not production sessions.
 
 ## Available themes
 
@@ -35,7 +40,7 @@ All values come from `themes.json`, the token source of truth. `render-themes.js
 
 Every body-text pair is at least 4.5:1 (WCAG AA) on its surface, and chart series are at least 3:1. The full tables are in `contrast.md`.
 
-### Current production palette (for comparison)
+### Historical pre-#64 palette (for comparison)
 
 `apps/web/styles.css` defines one dark palette on `:root`. Its names and several values differ from the Industrial Dark design tokens:
 
@@ -213,17 +218,17 @@ The header **Account** button opens the account menu. Its **Theme & display** it
 
 ## Implementation notes
 
-### How colors are applied in code today (`main` @ `ad70947`)
+### How colors are applied in code today
 
-| File | What it does today | Theme gap ([#64](https://github.com/ram290476/investor-dashboard/issues/64)) |
+| File | What it does today | Remaining limitation |
 | --- | --- | --- |
-| `apps/web/styles.css` | One `:root` dark palette (`--page`, `--surface`, `--surface-raised`, `--line`, `--text`, `--muted`, `--subtle`, `--blue`, `--green`, `--red`, `--amber`) plus `color-scheme: dark`. `[data-palette="blue-orange"]` / `[data-palette="red-green"]` override `--green` / `--red`. | About 57 hex literals and 26 `rgb()` / `rgba()` values remain in component rules (e.g. button hover `#46566b` / `#1d2632`), and the `body` background is a dark-only radial gradient. These need tokens and a light-safe treatment for Clean Light. |
-| `apps/web/index.html` | `<meta name="color-scheme" content="dark">` and `<meta name="theme-color" content="#0b0e13">`. | Must follow the active theme, especially light themes. There is no pre-paint theme script yet. |
-| `apps/web/app.js` | `renderDashboard()` sets `data-palette` from `display.updown_palette` on `#app`, not on `<html>`. Chart SVG uses literal colors: axis/tick labels `#8997a9`, latest-price marker fill `#d8e9ff`, stroke `#7db4ff`. | [#64](https://github.com/ram290476/investor-dashboard/issues/64) wants the theme set on the document root (e.g. `data-theme`) so panels, the account dialog, and other document-level elements share it. SVG colors need to come from tokens. |
-| `apps/web/chart-overlays.js` | 30 overlay series with fixed hex colors (Market, Moving averages, Rates, Inflation, Risk, Policy & geo, Company). | Overlay identities must stay distinguishable in every theme, with legend swatches matching their series. Today SOFR and VIX share `#c084fc`, and the 10Y real yield and broad dollar index share `#5eead4`. |
-| `apps/web/account-settings.js`, `settings-model.js` | `renderThemeTab()` renders the **Up / down colors** segmented control (`PALETTES`: green-red, red-green, blue-orange), a preview chip pair, and **Default chart period**. Deep link `#settings/theme`. | Needs a theme selector with previews, validation and error handling, and immediate apply. |
-| `services/data-jobs/src/functions/prefs_api/prefs_api.py` | `display` = `time_zone`, `updown_palette` (default `green-red`, validated against `PALETTES`), `chart_period` (default `1M`). `validate()` rebuilds `display` from known keys only. | There is no `theme` field yet, so a client-sent `theme` would be **silently dropped** (noted in [#36](https://github.com/ram290476/investor-dashboard/issues/36)). It needs an allow-list, a default, and tests in `services/data-jobs/tests/test_prefs_api.py`. |
-| `infra/terraform/modules/site_auth/main.tf` | Plus-tier Cognito user pool (`user_pool_tier = "PLUS"`), public web client, Cognito domain. | No managed-login branding version or branding style is declared. [#64](https://github.com/ram290476/investor-dashboard/issues/64) asks to verify the **deployed** config before choosing a migration. |
+| `apps/web/styles.css`, `theme.js` | Semantic properties are applied on `<html>`; panel surfaces, text, focus, shadows, backdrop and SVG styling follow the theme. Direction palettes remain separate overrides. | Static fallback before JavaScript is Industrial Dark. |
+| `apps/web/index.html` | Metadata is updated by `applyTheme()` after configuration/preferences load. | No optional pre-paint theme cache yet. |
+| `apps/web/app.js` | `renderDashboard()` applies the document theme. Paths, chips and legend swatches all use `overlayColor()`; fundamentals are release-date step lines. | Financial missing values remain missing regardless of theme. |
+| `apps/web/chart-overlays.js`, `theme.js` | 32 stable overlay slots use the six theme series tokens; later cycles blend adjacent tokens in 13% increments. Tests require distinct colors and at least 3:1 chart contrast in every theme. | Five simultaneous overlays remain the limit. |
+| `apps/web/account-settings.js`, `settings-model.js` | Six-theme selector with previews, immediate apply, persisted `display.theme`; desktop and mobile supported. | None for theme selection. |
+| `services/data-jobs/src/functions/prefs_api/prefs_api.py` | Allowlists theme IDs, persists them and defaults absent legacy values to Industrial Dark. | Invalid values are rejected explicitly. |
+| `infra/terraform/modules/site_auth/main.tf` | Classic Hosted UI logo/CSS branding; optional Managed Login v2. | Real login/MFA/reset flows need user verification; v2 is not enabled automatically. |
 | `docs/design-roadmap/themes/` | `themes.json`, `<id>.css`, `mockup-color-roles.json`, `render-themes.js`, `contrast.md`, six `*-desktop-full.png`. | Design references only. `render-themes.js` recolors the mockup DOM at render time; per its README, this is **not** how `apps/web` should implement themes. |
 
 The `wt-themes` worktree (branch `design/color-themes`) holds only the design commit `e94b8e9` from PR [#30](https://github.com/ram290476/investor-dashboard/pull/30). Its `docs/design-roadmap/themes/` content is identical to `main`, and it contains no implementation work.
@@ -268,13 +273,13 @@ The `wt-themes` worktree (branch `design/color-themes`) holds only the design co
 | Six theme designs, tokens, generated CSS, contrast report, screenshots | **Done** (design only) | PR [#30](https://github.com/ram290476/investor-dashboard/pull/30), merged Oct 6, 2026 |
 | Account settings dialog with a Theme & display tab (up/down colors, default chart period) | **Done** | [#36](https://github.com/ram290476/investor-dashboard/issues/36) / PR [#49](https://github.com/ram290476/investor-dashboard/pull/49), merged Oct 7, 2026 |
 | Up/down palette preference (`updown_palette`) | **Done** (pre-existing) | `prefs_api.py`, `styles.css` |
-| Production semantic tokens / `data-theme` on `<html>` | Open | [#64](https://github.com/ram290476/investor-dashboard/issues/64) |
-| Theme selector with previews, `display.theme` persistence, validation, tests | Open | [#64](https://github.com/ram290476/investor-dashboard/issues/64) (was [#31](https://github.com/ram290476/investor-dashboard/issues/31)) |
-| Token-based chart, overlay, lane, and panel colors; light-theme-safe backgrounds and meta tags | Open | [#64](https://github.com/ram290476/investor-dashboard/issues/64) |
+| Production semantic tokens / `data-theme` on `<html>` | **Done** | PR #65 / #64 |
+| Theme selector with previews, `display.theme` persistence, validation, tests | **Done** | PR #65 / #64 |
+| Token-based chart, overlay, lane, and panel colors; light-theme-safe backgrounds and meta tags | **Done**, overlay palette and shadow extension in #71 | #64 and #71 |
 | No-flash pre-paint theme cache | Open (optional in [#64](https://github.com/ram290476/investor-dashboard/issues/64)) | [#64](https://github.com/ram290476/investor-dashboard/issues/64), [#31](https://github.com/ram290476/investor-dashboard/issues/31) |
-| Cognito Managed Login branding | Open | [#64](https://github.com/ram290476/investor-dashboard/issues/64) |
-| Mobile theme picker parity | Open, deferred | [#31](https://github.com/ram290476/investor-dashboard/issues/31), [#36](https://github.com/ram290476/investor-dashboard/issues/36), [#25](https://github.com/ram290476/investor-dashboard/issues/25) |
-| WCAG validation of production rendering, plus screenshots of production themes and the branded login | Open | [#64](https://github.com/ram290476/investor-dashboard/issues/64) |
+| Cognito login branding | Classic branding **done**; v2 opt-in; real authentication flows unverified | PR #65 / #64 |
+| Mobile theme picker parity | **Done** | PR #65 / #64 |
+| WCAG application validation and screenshots | Unit contrast checks and local app browser checks **done**; real branded-login flows still unverified | #64 and #71 |
 
 ## Source issues
 
