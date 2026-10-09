@@ -148,19 +148,22 @@ Roadmap: [#26 Serving layer: trend_metrics](https://github.com/ram290476/investo
 The Cognito-gated application reads `/dashboard`, `/chart/{ticker}`, `/status`, and `/prefs`.
 The following features are implemented on main by [#73](https://github.com/ram290476/investor-dashboard/pull/73)
 and [#74](https://github.com/ram290476/investor-dashboard/pull/74) (the #27 roadmap PR), with
-the observed-sentiment correction in [#75](https://github.com/ram290476/investor-dashboard/pull/75).
+the observed-sentiment correction in [#75](https://github.com/ram290476/investor-dashboard/pull/75)
+and chart-control reorganization for #76 in [#77](https://github.com/ram290476/investor-dashboard/pull/77).
 The combined production deployment [37871740984](https://github.com/ram290476/investor-dashboard/actions/runs/37871740984)
 succeeded after user approval on October 9, 2026 UTC. Published application assets match
-main `1eeea95` byte-for-byte. The deployed dashboard builder then published schema-v3
+release commit `1eeea95` byte-for-byte. The deployed dashboard builder then published schema-v3
 serving data with 26 TSLA and 10 SPCX observed sentiment points. This verifies deployment
 and serving data, not a fresh production Cognito sign-in.
+The newer #76 changes are verified on main but are not included in that production verification;
+production deployment retains its existing approval gate.
 
 | Implemented | Notes |
 |------------|--------|
 | Sign-in gate | Cognito PKCE; password-only sign-in (MFA off) at present |
 | Watchlist | Horizontal, keyboard/touch/mouse accessible strip; external fixed Add/pin control; 25 per account, non-destructive grandfathering |
-| Price chart | Periods, overlay groups, volume/short-interest/options/pressure lanes and filterable catalyst markers |
-| Fundamentals | Seven generic quarterly overlay choices with explicit availability; bottom table intentionally removed by #71 |
+| Price chart | Period/ticker-aware available overlay groups; pinned Clear all; fixed Volume → Short interest → Macro pressure → Options lanes; below-chart lane controls/Hide all followed by in-window catalyst controls/Clear all |
+| Fundamentals | Seven supported generic quarterly overlay choices; unavailable items/empty groups hidden by #76, superseding #71's disabled chips; bottom table intentionally removed |
 | Signals | Net pressure, numerical ranked effects, price/macro regime pills, paired-release sensitivity and recent catalysts |
 | Detail panels | Market comparisons, full-window moving averages, rates, inflation/release links, volatility, dollar/oil and policy-uncertainty proxy |
 | Company themes | Tesla reported fundamentals and scoped events; SpaceX launch events and existing government awards; explicit missing operating feeds |
@@ -169,6 +172,16 @@ and serving data, not a fresh production Cognito sign-in.
 | Schedules | Header data timestamp opens schedule/source-health settings; separate refresh reloads serving documents |
 | Display | Six persistent themes and up/down/time-zone preferences |
 | Mobile | Chart / Signals / Calendar / More tabs retained for the new panels |
+| Account | Signed In header label; Account menu and Account settings dialog names unchanged; icon-only phone header |
+
+Hidden saved overlays/lanes remain in preferences and return when aligned data returns.
+Empty overlay/lane selections persist per ticker; catalyst Clear all remains session-only,
+and choosing a calendar event re-enables its category. Lane render order never changes stored
+selection order. The five-overlay cap evicts hidden choices first when adding new selections.
+Loading/failed refreshes keep known chart-backed controls, without drawing stale historical
+values. Four #76 [implementation captures](https://github.com/ram290476/investor-dashboard/tree/main/docs/design-roadmap/issue-76)
+use captured live market data and mock authentication/preferences; older Account labels and
+unavailable-chip screenshots remain historical references.
 
 **Not live measurements:** Tesla robotaxi fleet/state-permit/regional-FSD counts, active
 satellite counts and a measured SpaceX launch-cadence series have no structured published

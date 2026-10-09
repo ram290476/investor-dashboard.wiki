@@ -22,6 +22,11 @@ Related: [Dashboard features](Dashboard-features), [Continuous deployment](Conti
 panel/chart colors and classic Cognito branding. Managed Login v2 remains opt-in. Issue #71
 extends categorical colors to every overlay and tokenizes light/dark shadows and the backdrop.
 The original design screenshots below are still design references, not production sessions.
+Issue #76 / PR #77 reorganizes chart controls consistently across all six themes and renames
+the header to Signed In (the Account menu/settings names do not change). Its four Industrial
+Dark/Clean Light [desktop/mobile captures](https://github.com/ram290476/investor-dashboard/tree/main/docs/design-roadmap/issue-76)
+use captured live market data with mock authentication/preferences. Older Account labels
+and always-visible unavailable Fundamentals chips below are historical, superseded references.
 
 ## Available themes
 
