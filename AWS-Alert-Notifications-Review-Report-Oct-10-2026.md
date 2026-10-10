@@ -1,4 +1,4 @@
-# Email Review Report - Oct 10 2026
+# AWS Alert Notifications Review Report - Oct 10 2026
 
 **Mailbox:** ram.vellamsetti@gmail.com
 **Review run:** on demand, Saturday Oct 10 2026, around 12:00 PM PT
