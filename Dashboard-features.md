@@ -104,17 +104,25 @@ Company panels switch with the selected stock (robotaxi / fundamentals for TSLA;
 
 *Detail cards under the chart — market, rates, inflation, company themes, news ([#20](https://github.com/ram290476/investor-dashboard/issues/20), [#21](https://github.com/ram290476/investor-dashboard/issues/21), [#22](https://github.com/ram290476/investor-dashboard/issues/22)).*
 
-### 7. Drawers (collapsed by default)
+### 7. Drawers
+
+The bottom panels are collapsible drawers ([#86](https://github.com/ram290476/investor-dashboard/issues/86)). Each header is a button with a chevron, the title, a one-line summary, and Show/Hide. Collapsed, only that header is shown. Expanded, the panel body is the same content as before. The header uses `aria-expanded` and `aria-controls`, and Enter or Space toggles it.
+
+Open and closed state is saved per user in preferences (`display.panels`) and is shared across tickers and devices. With no saved state, Rates & yields, Inflation & release links, Moving averages, and the company panel start open. Market comparison, Volatility, Dollar & oil, Tariffs & geopolitics, Correlation drift, Catalyst calendar, Government contracts, and About this data start collapsed.
+
+Choosing a chart catalyst or a calendar event opens the Catalyst calendar and moves to that event. The Inflation panel still has an inner Release calendar disclosure. All driver trends stays inside the Macro signals card. Collection schedules stay in Account settings, not a bottom drawer.
 
 | Drawer | What it does |
 |--------|----------------|
-| **Catalyst calendar** | Upcoming / recent catalysts in calendar form |
-| **All driver trends** | Full driver list with **sort** (e.g. by impact) |
-| **Correlation drift** | How correlations with the names have been moving |
-| **About this data** | Provenance / methodology notes |
-| **Schedule / data refresh** | Batch job list (H1, D4, …) with last/next run and status |
+| **Rates & yields, Inflation & release links, Market comparison, Moving averages, Volatility, Dollar & oil, Tariffs & geopolitics** | Detail under the chart; collapsed headers show a one-line summary |
+| **Correlation drift** | How correlations with the selected name have been moving |
+| **Catalyst calendar** | Upcoming and past catalysts |
+| **Company panel** | Tesla, SpaceX, or the selected ticker's company themes. One saved open/closed state for every ticker |
+| **Government contracts** | Trailing-12-month awards when that data exists |
+| **About this data** | Provenance and methodology |
+| **All driver trends** | Full driver list with sort, inside Macro signals rather than a bottom drawer |
 
-Roadmap: [#19](https://github.com/ram290476/investor-dashboard/issues/19) (calendar), [#23](https://github.com/ram290476/investor-dashboard/issues/23) (other drawers). Layout context is in the [full desktop shot](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-full.png).
+Roadmap: [#19](https://github.com/ram290476/investor-dashboard/issues/19) (calendar), [#23](https://github.com/ram290476/investor-dashboard/issues/23) (first drawers), [#86](https://github.com/ram290476/investor-dashboard/issues/86) (every bottom panel, saved per user). Layout context is in the [full desktop shot](https://raw.githubusercontent.com/ram290476/investor-dashboard/main/docs/design-roadmap/desktop-full.png).
 
 ### 8. Display preferences
 
@@ -168,7 +176,7 @@ production deployment retains its existing approval gate.
 | Detail panels | Market comparisons, full-window moving averages, rates, inflation/release links, volatility, dollar/oil and policy-uncertainty proxy |
 | Company themes | Tesla reported fundamentals and scoped events; SpaceX launch events and existing government awards; explicit missing operating feeds |
 | News sentiment | Seven-calendar-day rolling history and `NEWS:SENTIMENT` overlay; ticker-scoped finite scores, up to 90 observed dates; unobserved dates remain gaps, isolated observations are visible, dated legend |
-| Drawers | Sortable all drivers, correlation drift, catalysts and methodology; open state survives redraws without losing chart choices |
+| Drawers | Bottom panels collapse to a title and one-line summary. Open/closed state is saved per user and kept across reload, ticker, and period changes. All driver trends stays sortable inside Macro signals |
 | Schedules | Header data timestamp opens schedule/source-health settings; separate refresh reloads serving documents |
 | Display | Six persistent themes and up/down/time-zone preferences |
 | Mobile | Chart / Signals / Calendar / More tabs retained for the new panels |
