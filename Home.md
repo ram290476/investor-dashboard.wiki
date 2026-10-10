@@ -10,6 +10,7 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Continuous deployment](Continuous-deployment) — Deploy production: OIDC, bootstrap rules, image push, site publish
 - [Data collectors](Data-collectors) — how collectors run, lake layout, job table, planned feeds (#41), operations and known gaps
 - [Implementation plan: trend metrics serving layer (#26)](Implementation:-trend-metrics-serving-layer-(%2326)) — UI, data services, infra, security, docs and phased PRs for trend_metrics
+- [Company-specific ticker page](Company-specific-ticker-page) — the per-stock page `/#stock/<TICKER>` (#87, #137): how to open it, layout, panels today and planned, data flow from the SEC EDGAR collector, proposed vs approved, open items, and how to approve metrics
 - [Company Metrics Collector](Company-Metrics-Collector) — company_ir collect/extract/serve jobs (#132): schedule and the Monday/earnings-window rule, run history, Tesla data and metric approval status, known issues
 - [Data collectors API keys](Data-collectors-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
 - [Build issues](Build-issues) — CI, image, and PR check failures with remediations

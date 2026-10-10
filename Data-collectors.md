@@ -373,8 +373,9 @@ The Data refresh panel shows the next **Company IR collect** run as **Tue Oct 13
 - **Review and merge [PR #120](https://github.com/ram290476/investor-dashboard/pull/120)** for the [#69](https://github.com/ram290476/investor-dashboard/issues/69) provider failures. Then re-run the affected collectors within provider limits and check row counts.
 - **Review the 16 flagged scale-error values** (TSLA `revenue_gaap` 2010–2012, `eps_diluted`, `deferred_revenue`).
 - **Watch the dashboard payload size.** The live raw `/dashboard` is about 3 MB. The alarm fires at 4 MiB, and the hard limit is 6 MiB. Splitting `dashboard.json` per ticker is the longer-term fix suggested in #98.
-- **Company page follow-up work** (operating-KPI panels, empty states, theme parity) is tracked in [#137](https://github.com/ram290476/investor-dashboard/issues/137). The per-stock vision is in [#87](https://github.com/ram290476/investor-dashboard/issues/87).
+- **Company page follow-up work** (operating-KPI panels, empty states, theme parity) is tracked in [#137](https://github.com/ram290476/investor-dashboard/issues/137). The per-stock vision is in [#87](https://github.com/ram290476/investor-dashboard/issues/87). How the page works today: [Company-specific ticker page](Company-specific-ticker-page).
 
 ## Related plans
 
 - [Implementation plan: trend metrics serving layer (#26)](Implementation:-trend-metrics-serving-layer-(%2326)) — daily FRED macro (D1), M1 release-series fix, trend-metrics refactor, triggers and schema v3.
+- [Company-specific ticker page](Company-specific-ticker-page) — the per-stock page that `serving/stock/<T>.json` feeds: panels, proposed vs approved, and the metric approval how-to.
