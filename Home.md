@@ -1,5 +1,9 @@
 # Investor Dashboard wiki
 
+Canonical URL: https://investor.vellamsetti.com
+
+DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the ACM certificate in us-east-1 and prints the validation CNAME; it does not create DNS records. The GoDaddy records (CNAME `investor` → `dbkmugvl0zmt0.cloudfront.net`, the ACM validation CNAME from `terraform output -json acm_dns_validation_records`, and removal of URL forwarding for `investor.vellamsetti.com`) are in `docs/operations.md`. Redirecting the plain `cloudfront.net` hostname is [issue #103](https://github.com/ram290476/investor-dashboard/issues/103) and stays off.
+
 - [Dashboard features](Dashboard-features) — what the product does (from `design/` mockups) and what `apps/web` ships today
 - [Themes](Themes) — color themes and Cognito login branding (#64): the six theme palettes, the Theme & display picker, implementation status and open questions
 - [Continuous integration](Continuous-integration) — CI workflow: triggers, checks, and what it does not deploy
