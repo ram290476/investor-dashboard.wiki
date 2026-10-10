@@ -16,4 +16,4 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 
 ## Reports
 
-- [Email Review Report - Oct 10 2026](Email-Review-Report-Oct-10-2026): on-demand review of the operations inbox on Sat Oct 10, 2026 (11:09 AM to about 12:03 PM PT). It covers the AWS alarms that fired (prefs API serving-read failures and site API 5xx), the emails grouped by category with counts, the 11 AWS alert threads that were archived, and step-by-step remediation for each security issue, configuration issue, and recurring error.
+- [AWS notifications Review Report - Oct 10 2026](Email-Review-Report-Oct-10-2026): on-demand review of the operations inbox on Sat Oct 10, 2026 (11:09 AM to about 12:03 PM PT). It covers the AWS alarms that fired (prefs API serving-read failures and site API 5xx), the emails grouped by category with counts, the 11 AWS alert threads that were archived, and step-by-step remediation for each security issue, configuration issue, and recurring error.
