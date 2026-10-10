@@ -104,16 +104,16 @@ From [#140](https://github.com/ram290476/investor-dashboard/issues/140) items 4â
 ```mermaid
 flowchart LR
   E[SEC EDGAR<br/>submissions, 8-K EX-99.1 / EX-99.2,<br/>10-Q / 10-K, XBRL companyfacts] --> C[Q2C collect<br/>invdash-q2-company-ir-collect]
-  C --> R[(raw/company_ir/&lt;T&gt;/&lt;period&gt;/<br/>docs + manifest, SHA-256)]
+  C --> R[(raw/company_ir/TICKER/PERIOD/<br/>docs + manifest, SHA-256)]
   C -- Job Finished --> X[Q2X extract]
   R --> X
-  K[catalog/&lt;T&gt;.json<br/>metric registry] --> X
-  X --> CU[(curated/company_metrics/ticker=&lt;T&gt;/<br/>Parquet)]
+  K[catalog/TICKER.json<br/>metric registry] --> X
+  X --> CU[(curated/company_metrics/ticker=TICKER/<br/>Parquet)]
   X -- Job Finished --> S[Q2S serve]
   CU --> S
   K --> S
-  S --> SV[(serving/stock/&lt;T&gt;.json)]
-  SV --> API[prefs-api GET /stock/&lt;T&gt;<br/>Cognito, watchlist-scoped]
+  S --> SV[(serving/stock/TICKER.json)]
+  SV --> API[prefs-api GET /stock/TICKER<br/>Cognito, watchlist-scoped]
   API --> P[Company page<br/>stock-page.js / renderStockPage]
 ```
 
