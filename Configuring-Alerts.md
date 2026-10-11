@@ -2,6 +2,8 @@
 
 How alert notifications are configured in `ram290476/investor-dashboard`: the per-issue hourly caps on email and SMS, and every other alert setting in the repo (recipients, SNS topics, CloudWatch alarms, metric filters, EventBridge rules, structured log events) with steps to add a new alert.
 
+> **Update (Sun Oct 11 2026, 11:05 AM PT).** PR #153 merged and was deployed by Deploy production #200 (10:43–10:46 PT) with the fix from [PR #157](https://github.com/ram290476/investor-dashboard/pull/157). After #157, inboxes stay subscribed to `invdash-ops-alerts` / `invdash-security-alerts`, which are now the capped **delivery** topics. Alarms and rules publish to the new **intake** topics `invdash-ops-alarms` / `invdash-security-alarms`, which feed only the notifier. No re-confirmation was needed. **[PR #158](https://github.com/ram290476/investor-dashboard/pull/158) (open, not merged)** merges the Inspector and Security Hub reports of the same CVE into one issue with a 24-hour window (see [How the issue key is derived](#how-the-issue-key-is-derived)). The older status note below is kept for history.
+>
 > **Status (Sun Oct 11 2026, about 5:40 AM PT).** The email and SMS caps are **introduced in [PR #153](https://github.com/ram290476/investor-dashboard/pull/153)** ("Cap email and SMS to one message per issue per Pacific hour", branch `cursor/sms-daily-cap-f410`, head commit `d1555dc`). That PR is **open and not merged**, and nothing has been applied to AWS. Until it merges and is applied, `main` has **no SMS path and no cap**: every alarm or event emails each subscriber directly, every time. Section 3 describes `main` as it is today, with notes where PR #153 changes it.
 
 **Contents**
@@ -23,6 +25,7 @@ Set these in `infra/terraform/terraform.tfvars` (git-ignored; commented examples
 | `email_max_per_window` | `1` | 1–100 | `EMAIL_MAX_PER_WINDOW` | Emails per issue per email window |
 | `sms_window_minutes` | `60` | 1–1440 | `SMS_WINDOW_MINUTES` | Length of the SMS window (minutes) |
 | `sms_max_per_window` | `1` | 1–100 | `SMS_MAX_PER_WINDOW` | Texts per issue per SMS window |
+| `vuln_window_minutes` (PR #158) | `1440` | 1–1440 | `VULN_WINDOW_MINUTES` | Window for vulnerability (`vuln:`) keys on **both** channels. Replaces the email and SMS windows for CVE/GHSA findings only. 1440 = one Pacific calendar day. |
 | `alert_sms_e164` | `""` (SMS off) | E.164, for example `+14155552671` | `SMS_TOPIC_ARN` is set only when this is set | The handset number. Empty leaves SMS off; **email is capped either way**. |
 
 Example `terraform.tfvars`:
@@ -34,6 +37,7 @@ email_max_per_window = 1  # emails per issue per window
 alert_sms_e164       = "+1XXXXXXXXXX" # optional
 sms_window_minutes   = 60 # independent of email_window_minutes
 sms_max_per_window   = 1  # texts per issue per SMS window
+vuln_window_minutes  = 1440 # PR #158: one mail per CVE (Inspector + Security Hub merged) per Pacific day
 ```
 
 Apply with `terraform plan` and `terraform apply` in `infra/terraform`. The Lambda reads the values at cold start; a missing, non-numeric or < 1 value falls back to 60 and 1 (`_positive()` in `sms_notifier.py`).
@@ -76,8 +80,9 @@ Routing: messages from the security alarm topic are emailed through `invdash-sec
 | JSON message with `AlarmName` | `alarm:<AlarmName>` | |
 | JSON with `job` and `code` / `error_code` / `error` (top level or in `detail`) | `job:<job>:<code>` | |
 | GuardDuty finding | `guardduty:<detail.type>` | |
-| Security Hub finding | `securityhub:<first finding Title>`, so the same CVE re-imported against new images is one issue | `securityhub:CVE-2026-84233 - rpm, rpm-libs` |
-| Inspector finding | `inspector:<detail.title or findingArn>` | |
+| **Vulnerability finding (CVE or GHSA), from Inspector or Security Hub** (PR #158) | `vuln:<ID>:<resource>`. The ID is Inspector's `packageVulnerabilityDetails.vulnerabilityId` or Security Hub's `Vulnerabilities[0].Id`; if those are missing, the CVE/GHSA id in the title. The resource is `ecr:<repositoryName>` or `lambda:<functionName>`; any other resource uses its id without the image digest. **The source product is not part of the key**, so the Inspector finding and its Security Hub copy share one counter. Uses `vuln_window_minutes` (default one Pacific day). | `vuln:CVE-2026-56857:ecr:invdash/jobs` |
+| Security Hub finding without a vulnerability id (for example a control such as IAM.6) | `securityhub:<first finding Title>` (unchanged) | `securityhub:IAM.6 Hardware MFA should be enabled for the root user` |
+| Inspector finding without a vulnerability id (for example network reachability) | `inspector:<detail.title or findingArn>` (unchanged) | |
 | CloudTrail API event (IAM, S3, audit tampering, API key change) | `event:<eventName>:<requestParameters.name or userName>` | `event:PutParameter:/invdash/api-keys/…` |
 | AWS Health event | `health:<eventTypeCode>` | |
 | Plain-text alarm body (`- Name: <alarm>`) | `alarm:<name>` | |
@@ -85,6 +90,15 @@ Routing: messages from the security alarm topic are emailed through `invdash-sec
 | Anything else | `msg:<first 16 hex of SHA-256(subject + first 180 chars of body)>` | |
 
 Keys are whitespace-normalized and clipped to 240 characters.
+
+**Why vulnerability findings are merged (PR #158).** When Deploy production #200 pushed a new jobs image at 10:45 PT on Oct 11 2026, the scan reported 16 CVEs. Each one came twice: as an `Inspector2 Finding` event and as its `Security Hub Findings - Imported` copy. Under the old keys (`inspector:<title>` and `securityhub:<title>`) that was **32 security emails** in two minutes. With PR #158 each CVE in a repository is one issue:
+- 16 emails for that scan, one per CVE.
+- Within the same Pacific day, rescans and new image pushes with the same CVE send nothing more. Every new image gets a new Inspector finding, which is why the digest is not part of the key.
+- The next day's first email for that CVE shows how many repeats were held back.
+- Because the window starts at midnight, a CVE seen at 23:50 PT and again at 00:10 PT sends 2 emails.
+- A different CVE, or the same CVE in a different repository or function, is a separate issue.
+
+Tests: `services/data-jobs/tests/test_sms_cap.py` with fixtures `tests/fixtures/notifier/inspector2_finding_cve.json` and `securityhub_imported_cve.json`. These are the 10:46 PT events for CVE-2026-56857 with the account id redacted.
 
 ## 2. What happens to repeats
 
