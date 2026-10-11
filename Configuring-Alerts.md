@@ -2,11 +2,11 @@
 
 How alert notifications are configured in `ram290476/investor-dashboard` as **deployed in production**: the per-issue caps on email and SMS, and every other alert setting (recipients, SNS topics, CloudWatch alarms, metric filters, EventBridge rules, structured log events), with steps to add a new alert.
 
-> **Status (Sun Oct 11 2026, 11:15 AM PT).**
+> **Status (Sun Oct 11 2026, 11:20 AM PT).**
 > - [PR #153](https://github.com/ram290476/investor-dashboard/pull/153) (email and SMS caps) and [PR #157](https://github.com/ram290476/investor-dashboard/pull/157) (the plan-time count fix and the topic layout below) are merged as `78dbb17`. Deploy production #200 applied them (10:43–10:46 PT).
 > - Email is capped. SMS is **off** because `alert_sms_e164` is not set.
 > - The existing confirmed email subscriptions were kept, so nobody had to confirm anything again.
-> - [PR #158](https://github.com/ram290476/investor-dashboard/pull/158) (one email per CVE across Inspector and Security Hub) is **open, not merged or deployed**. Everything marked "PR #158, open" describes that pending change.
+> - [PR #158](https://github.com/ram290476/investor-dashboard/pull/158) (one email per CVE across Inspector and Security Hub) is merged as `9a9dba0` and was **deployed** by Deploy production #201 (11:11–11:15 PT). `VULN_WINDOW_MINUTES=1440` is set on the notifier. The scan of #201's image at 11:14 PT sent **16 emails for 16 CVEs** and held back the 16 Security Hub copies (`alert_suppressed`). After #200 the same scan had sent 32.
 
 **Contents**
 1. [Per-issue caps: email and SMS](#1-per-issue-caps-email-and-sms)
@@ -46,7 +46,7 @@ Set these in `infra/terraform/terraform.tfvars`, which is git-ignored. In produc
 | `email_max_per_window` | `1` | 1–100 | `EMAIL_MAX_PER_WINDOW` | Emails per issue per email window |
 | `sms_window_minutes` | `60` | 1–1440 | `SMS_WINDOW_MINUTES` | Length of the SMS window (minutes) |
 | `sms_max_per_window` | `1` | 1–100 | `SMS_MAX_PER_WINDOW` | Texts per issue per SMS window |
-| `vuln_window_minutes` (**PR #158, open**) | `1440` | 1–1440 | `VULN_WINDOW_MINUTES` | Window for vulnerability (`vuln:`) keys on **both** channels. Replaces the email and SMS windows for CVE/GHSA findings only. 1440 = one Pacific calendar day. Not deployed yet. |
+| `vuln_window_minutes` (PR #158, deployed) | `1440` | 1–1440 | `VULN_WINDOW_MINUTES` | Window for vulnerability (`vuln:`) keys on **both** channels. Replaces the email and SMS windows for CVE/GHSA findings only. 1440 = one Pacific calendar day. |
 | `alert_sms_e164` | `""` (SMS off) | E.164, for example `+14155552671` | `SMS_TOPIC_ARN` is set only when this is set | The handset number. Empty leaves SMS off; **email is capped either way**. |
 | `alert_notifier_enabled` | `true` | bool | – | Subscribes `invdash-ops-alerts-us-east-1` to the notifier. Must be a plan-time value (#157), because the notifier ARN is unknown until apply. `false` leaves the CloudFront alarm with no email or SMS. |
 | `enable_cloudfront_alarms` | `true` | bool | – | Creates the us-east-1 CloudFront 5xx alarm, its topic and KMS key. |
@@ -60,7 +60,7 @@ email_max_per_window = 1  # emails per issue per window
 alert_sms_e164       = "+1XXXXXXXXXX" # optional
 sms_window_minutes   = 60 # independent of email_window_minutes
 sms_max_per_window   = 1  # texts per issue per SMS window
-# vuln_window_minutes = 1440 # PR #158, open: one mail per CVE (Inspector + Security Hub merged) per Pacific day
+vuln_window_minutes  = 1440 # one mail per CVE (Inspector + Security Hub merged) per Pacific day
 ```
 
 Changes reach production through the Deploy production workflow, which runs on `main` after CI passes. The Lambda reads the values at cold start. A missing, non-numeric or < 1 value falls back to 60 and 1 (`_positive()` in `sms_notifier.py`).
@@ -85,7 +85,7 @@ Windows are **fixed clock buckets in America/Los_Angeles, aligned to local midni
 | TTL | Attribute **`expires_at`** = the **end of the following window** for that channel (window start + 2 × window length). The item outlives its own window by one window, so the next window's first message can report how many repeats were held back. |
 | Intake topics (notifier inputs) | `invdash-ops-alarms` and `invdash-security-alarms` (`aws_sns_topic.alarm` in `sms.tf`, with `aws_sns_topic_subscription.notifier` and `aws_lambda_permission.topics`). `invdash-ops-alerts-us-east-1` for the CloudFront alarm (`aws_sns_topic_subscription.sms_notifier` in `modules/us_east_1/main.tf`, `count = enable_cloudfront_alarms && alert_notifier_enabled`; permission `aws_lambda_permission.cloudfront_topic`). |
 | Delivery topics (notifier outputs) | `invdash-ops-alerts` and `invdash-security-alerts` (`aws_sns_topic.this` in `modules/alerting/main.tf`, email subscriptions `aws_sns_topic_subscription.email`). `invdash-sms` (`aws_sns_topic.sms`, only when `alert_sms_e164` is set, subscription `aws_sns_topic_subscription.handset`, `protocol = "sms"`, sent as Transactional). |
-| Lambda environment | `CAP_TABLE_NAME`, `OPS_EMAIL_TOPIC_ARN` (= `invdash-ops-alerts`), `SECURITY_EMAIL_TOPIC_ARN` (= `invdash-security-alerts`), `EMAIL_WINDOW_MINUTES`, `EMAIL_MAX_PER_WINDOW`, `SMS_WINDOW_MINUTES`, `SMS_MAX_PER_WINDOW`, `AWS_USE_FIPS_ENDPOINT`, `SMS_TOPIC_ARN` (SMS only), `VULN_WINDOW_MINUTES` (**PR #158, open**) |
+| Lambda environment | `CAP_TABLE_NAME`, `OPS_EMAIL_TOPIC_ARN` (= `invdash-ops-alerts`), `SECURITY_EMAIL_TOPIC_ARN` (= `invdash-security-alerts`), `EMAIL_WINDOW_MINUTES`, `EMAIL_MAX_PER_WINDOW`, `SMS_WINDOW_MINUTES`, `SMS_MAX_PER_WINDOW`, `AWS_USE_FIPS_ENDPOINT`, `SMS_TOPIC_ARN` (SMS only), `VULN_WINDOW_MINUTES` (default `1440`) |
 | IAM | Role `invdash-alert-notifier`, inline policy `alert-notifier`: `dynamodb:GetItem` and `dynamodb:UpdateItem` on the cap table only; `sns:Publish` only on the delivery topics (and `invdash-sms` when set); KMS via DynamoDB/SNS/Lambda; logs to its own group |
 | Terraform outputs (root) | `ops_topic_arn` / `security_topic_arn` = intake topics; `ops_email_topic_arn` / `security_email_topic_arn` = delivery topics `invdash-ops-alerts` / `invdash-security-alerts` (these are output names, not topic names); `cloudfront_alarm_topic_arn`; `sms_notifier_arn` |
 
@@ -103,9 +103,9 @@ Windows are **fixed clock buckets in America/Los_Angeles, aligned to local midni
 | JSON message with `AlarmName` | `alarm:<AlarmName>` | |
 | JSON with `job` and `code` / `error_code` / `error` (top level or in `detail`) | `job:<job>:<code>` | |
 | GuardDuty finding | `guardduty:<detail.type>` | |
-| **Vulnerability finding (CVE or GHSA), from Inspector or Security Hub** (**PR #158, open**; not deployed) | `vuln:<ID>:<resource>`. The ID is Inspector's `packageVulnerabilityDetails.vulnerabilityId` or Security Hub's `Vulnerabilities[0].Id`; if those are missing, the CVE/GHSA id in the title. The resource is `ecr:<repositoryName>` or `lambda:<functionName>`; any other resource uses its id without the image digest. **The source product is not part of the key**, so the Inspector finding and its Security Hub copy share one counter. Uses `vuln_window_minutes` (default one Pacific day). | `vuln:CVE-2026-56857:ecr:invdash/jobs` |
-| Security Hub finding | `securityhub:<first finding Title>`. **Deployed today for every Security Hub finding, CVEs included.** With PR #158 only findings without a vulnerability id (for example a control such as IAM.6) | `securityhub:IAM.6 Hardware MFA should be enabled for the root user` |
-| Inspector finding | `inspector:<detail.title or findingArn>`. **Deployed today for every Inspector finding.** With PR #158 only findings without a vulnerability id (for example network reachability) | |
+| **Vulnerability finding (CVE or GHSA), from Inspector or Security Hub** (PR #158, deployed) | `vuln:<ID>:<resource>`. The ID is Inspector's `packageVulnerabilityDetails.vulnerabilityId` or Security Hub's `Vulnerabilities[0].Id`; if those are missing, the CVE/GHSA id in the title. The resource is `ecr:<repositoryName>` or `lambda:<functionName>`; any other resource uses its id without the image digest. **The source product is not part of the key**, so the Inspector finding and its Security Hub copy share one counter. Uses `vuln_window_minutes` (default one Pacific day). | `vuln:CVE-2026-56857:ecr:invdash/jobs` |
+| Security Hub finding | `securityhub:<first finding Title>`, only for findings **without** a vulnerability id (for example a control such as IAM.6). CVE/GHSA findings use the `vuln:` key above. | `securityhub:IAM.6 Hardware MFA should be enabled for the root user` |
+| Inspector finding | `inspector:<detail.title or findingArn>`, only for findings **without** a vulnerability id (for example network reachability). | |
 | CloudTrail API event (IAM, S3, audit tampering, API key change) | `event:<eventName>:<requestParameters.name or userName>` | `event:PutParameter:/invdash/api-keys/…` |
 | AWS Health event | `health:<eventTypeCode>` | |
 | Plain-text alarm body (`- Name: <alarm>`) | `alarm:<name>` | |
@@ -114,7 +114,7 @@ Windows are **fixed clock buckets in America/Los_Angeles, aligned to local midni
 
 Keys are whitespace-normalized and clipped to 240 characters.
 
-**Why vulnerability findings are merged (PR #158, open).** When Deploy production #200 pushed a new jobs image at 10:45 PT on Oct 11 2026, the scan reported 16 CVEs. Each one came twice: as an `Inspector2 Finding` event and as its `Security Hub Findings - Imported` copy. Under the old keys (`inspector:<title>` and `securityhub:<title>`) that was **32 security emails** in two minutes. With PR #158 each CVE in a repository is one issue:
+**Why vulnerability findings are merged (PR #158, deployed in #201).** When Deploy production #200 pushed a new jobs image at 10:45 PT on Oct 11 2026, the scan reported 16 CVEs. Each one came twice: as an `Inspector2 Finding` event and as its `Security Hub Findings - Imported` copy. Under the old keys (`inspector:<title>` and `securityhub:<title>`) that was **32 security emails** in two minutes. With PR #158 each CVE in a repository is one issue:
 - 16 emails for that scan, one per CVE.
 - Within the same Pacific day, rescans and new image pushes with the same CVE send nothing more. Every new image gets a new Inspector finding, which is why the digest is not part of the key.
 - The next day's first email for that CVE shows how many repeats were held back.
@@ -158,7 +158,7 @@ fields @timestamp, issue_key, channel, suppressed, window
 
 ## 3. All other alert configuration
 
-Everything below is read from `main` at `78dbb17` (Oct 11 2026) and matches production after Deploy production #200. Resource names use the project prefix `invdash` (Terraform variable `project`, default `"invdash"`) and the primary region `us-west-1`.
+Everything below is read from `main` at `9a9dba0` (Oct 11 2026) and matches production after Deploy production #201. Resource names use the project prefix `invdash` (Terraform variable `project`, default `"invdash"`) and the primary region `us-west-1`.
 
 ### 3.1 Email recipients
 
@@ -258,7 +258,7 @@ AWS service events on the default bus are free, so these replace metric-filter a
 
 IAM and root/global sign-in events only reach the us-east-1 bus. `modules/us_east_1/main.tf` forwards them to the us-west-1 default bus (output `global_event_patterns`), where `iam-changes` and `risky-sign-in` alert.
 
-`securityhub-high` and `inspector-high` both fire for the same CVE, because Security Hub imports Inspector's findings. Deployed today, the two copies have different issue keys, so each CVE emails twice. After Deploy production #200's image scan at 10:46 PT that was 32 emails for 16 CVEs. **PR #158 (open)** merges the two copies into one `vuln:` key.
+`securityhub-high` and `inspector-high` both fire for the same CVE, because Security Hub imports Inspector's findings. Since PR #158 (deployed in #201), both copies share one `vuln:<ID>:<resource>` key with a one-day window. Each CVE now emails once per Pacific day per repository: 16 emails for #201's image scan at 11:14 PT, where #200's scan at 10:46 PT had sent 32.
 
 Also on the security intake topic: the **API key rotation check** Lambda (`modules/api_keys/main.tf`, code `services/data-jobs/src/functions/key_rotation_check/key_rotation_check.py`) runs daily (`check_schedule`). It publishes to `invdash-security-alarms` (issue key `key-rotation`) when a key is overdue, due soon (`remind_days`), or never stored (Mondays). The notifier then emails it through `invdash-security-alerts`.
 

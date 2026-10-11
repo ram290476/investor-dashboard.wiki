@@ -13,7 +13,7 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Company-specific ticker page](Company-specific-ticker-page) — the per-stock page `/#stock/<TICKER>` (#87, #137): how to open it, layout, panels today and planned, data flow from the SEC EDGAR collector, proposed vs approved, open items, and how to approve metrics
 - [Company Metrics Collector](Company-Metrics-Collector) — company_ir collect/extract/serve jobs (#132): schedule and the Monday/earnings-window rule, run history, Tesla data and metric approval status, known issues
 - [Data collectors API keys](Data-collectors-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
-- [Configuring Alerts](Configuring-Alerts) — per-issue caps on email and SMS (PR #153 and #157, deployed; per-CVE key in PR #158, open), email recipients, SNS topics, CloudWatch alarms and metric filters, EventBridge rules, structured log events, and how to add a new alert
+- [Configuring Alerts](Configuring-Alerts) — per-issue caps on email and SMS (PR #153 and #157, deployed; per-CVE key in PR #158, deployed), email recipients, SNS topics, CloudWatch alarms and metric filters, EventBridge rules, structured log events, and how to add a new alert
 - [Build issues](Build-issues) — CI, image, and PR check failures with remediations
 - [Deployment issues](Deployment-issues) — Terraform, OIDC Deploy, Cognito/site cutover issues with remediations
 
