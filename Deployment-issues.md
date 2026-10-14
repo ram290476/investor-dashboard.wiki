@@ -118,18 +118,18 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
 
 **4. Quota**
 
-- AWS Lambda concurrent executions in us-west-1: 10 → 1000. Request `615df9a25e17402e89de1fd03c366355pjT7TyR9` filed at 10:51 AM PT Oct 13; status: pending.
+- AWS Lambda concurrent executions in us-west-1: 10 → 1000. Request `615df9a25e17402e89de1fd03c366355pjT7TyR9` filed at 10:51 AM PT Oct 13; status: approved (CASE_CLOSED at 12:23 PM PT; account concurrency now 1000).
 
 **5. Post-deploy checklist (in progress, results pending)**
 
 1. Verify the deploy: Lambdas updated, `ListBucket` present, #180 code live.  
-   Results: pending.
+   Results (7:24–7:27 PM PT): verified. Five job Lambdas run image `2449022` (#181 merge, includes #178–#181); prefs-api updated 6:25 PM PT with `STOCK_NOT_READY`; role has `ListBucket` on `catalog/*` and `serving/stock/*`; #180 `skip_when_leased=True` confirmed in the deployed image.
 2. Purge `invdash-job-dlq` (112 stale Oct 7–12 messages, mostly dashboard-build `LeaseHeld` plus already-fixed bugs) ONLY after #180 is verified, and only with Ram's explicit go-ahead.  
-   Results: pending.
+   Results: 118 messages purged at 7:25:57 PM PT; queue at 0 by 7:27 PM PT.
 3. Rerun `invdash-short-interest` and `invdash-news-sentiment` (#177 all-ticker news check).  
-   Results: pending.
+   Results: short-interest returned 200 with no new FINRA dates (empty reply handled). news-sentiment returned 200, 102 rows; all 12 watchlist tickers have RSS headlines. Finnhub has returned empty lists since 6:16 PM PT (suspected date-window issue, unconfirmed).
 4. Check alarms (`invdash-lambda-errors`, `failed-runs`, `throttles`, `site-api-5xx`, `prefs-api-serving-read-failed`) and the quota status.  
-   Results: pending.
+   Results: all alarms OK except `dlq-not-empty` (pending re-evaluation). `lambda-errors` at 3:46 PM PT came from short-interest (pre-#179); 5:41 PM and 6:41 PM PT came from `invdash-regulatory-feeds` (polars `ComputeError` on name strings), which is still failing hourly and is NOT fixed by these PRs. Quota: CASE_CLOSED at 12:23 PM PT; account concurrency is now 1000. Reserved concurrency for prefs-api is not set yet.
 
 ## Hard rules (do not repeat)
 
