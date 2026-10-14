@@ -11,7 +11,7 @@
 
 | Issue | Topic | Status |
 |---|---|---|
-| [#182](https://github.com/ram290476/investor-dashboard/issues/182) | Red alarms: `invdash-failed-runs` (Census empty body) and `invdash-dlq-not-empty` (regulatory-feeds polars ComputeError); alert notifier suppresses OK emails (1 per alarm per hour, dedup ignores ALARM/OK) | Open, fix in progress |
+| [#182](https://github.com/ram290476/investor-dashboard/issues/182) | Red alarms: `invdash-failed-runs` (Census empty body) and `invdash-dlq-not-empty` (regulatory-feeds polars ComputeError); alert notifier suppresses OK emails (1 per alarm per hour, dedup ignores ALARM/OK) | Fix PRs open, CI passing, awaiting review: [#186](https://github.com/ram290476/investor-dashboard/pull/186) regulatory-feeds schema, [#187](https://github.com/ram290476/investor-dashboard/pull/187) Census (BOPGS seasonally adjusted, empty body counts as no data), [#188](https://github.com/ram290476/investor-dashboard/pull/188) notifier dedup by state. DLQ purge needed after #186 deploys. |
 | [#183](https://github.com/ram290476/investor-dashboard/issues/183) | prefs-api chart route AccessDenied / `SERVING_READ_FAILED` for missing `serving/chart_data/` (extends #178) | Open, fix in progress |
 | [#184](https://github.com/ram290476/investor-dashboard/issues/184) | news-sentiment Finnhub empty in the evening (date window); log ticker on empty fetches | Open, fix in progress |
 
