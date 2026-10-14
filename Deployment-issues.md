@@ -84,6 +84,53 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
 | **Cause** | Alert emails updated to `ram.Vellamsetti@gmail.com`; Cognito user created as `ram.Vellamsetti@live.com` (exact casing). |
 | **Remediation** | Keep tfvars alert list current; sign in with the exact Cognito username string. Confirm SNS topic subscriptions if alerts are missing. |
 
+## Oct 13, 2026: CloudWatch alarm fixes (#178–#181) and post-deploy steps
+
+| | |
+|---|---|
+| **Symptom** | CloudWatch alarms firing: site 5xx, prefs-api `SERVING_READ_FAILED`, Lambda errors/throttles, failed job runs. |
+| **Cause** | Account Lambda concurrency cap of 10, prefs-api missing `s3:ListBucket`, FINRA 204 empty bodies, changed release-day sources, `LeaseHeld` errors (details below). |
+| **Remediation** | PRs #178–#181 merged and deployed; Lambda quota increase pending; post-deploy checklist in progress. |
+
+**1. First step: AWS sign-in approval**
+
+- The box's admin profile `invdash-admin` uses IAM Identity Center SSO device login: `aws sso login --profile invdash-admin --use-device-code --no-browser`.
+- Ram must approve the device code at https://d-91677448af.awsapps.com/start/#/device. Codes expire in about 10 minutes.
+- Codes `CNBM-NKHV` and `NDQV-DHXT` expired unapproved; `NVMW-WHSK` was approved at about 7:24 PM PT. No verification ran before approval.
+
+**2. Root causes (diagnosis Oct 13)**
+
+- Account Lambda concurrency cap of 10 with no reserved concurrency: TickerAdded fans out to 5 jobs, plus Job Finished → status-feed/dashboard-build, plus prefs traffic. This throttled prefs-api and caused the site 5xx.
+- prefs-api missing `s3:ListBucket` on `serving/stock/*`, so a missing object returned 403 and `SERVING_READ_FAILED`.
+- FINRA returning 204 with an empty body, which was parsed as JSON.
+- Release-day sources changed: BLS `cpi.ics` 404, Cleveland Fed layout change, Census 400 from the query.
+- `LeaseHeld` raising errors and retries.
+- Ruled out: company_ir, the 8-K 404, KMS.
+
+**3. Fixes**
+
+- [#178](https://github.com/ram290476/investor-dashboard/pull/178): prefs-api `s3:ListBucket` on `serving/stock/*`; a missing ticker returns 404 `STOCK_NOT_READY`; optional `prefs_api_reserved_concurrency` var (set to 3 after the quota increase).
+- [#179](https://github.com/ram290476/investor-dashboard/pull/179): short-interest treats 204/empty as no rows, with retry/backoff for non-JSON.
+- [#180](https://github.com/ram290476/investor-dashboard/pull/180): `LeaseHeld` logs `job_skipped` and exits cleanly via the shared `job_handler`.
+- [#181](https://github.com/ram290476/investor-dashboard/pull/181): BLS `bls.ics` feed, Cleveland parser for the transposed tables, Census `cell_value`/BOPG.
+- Ram approved the merges at 6:17 PM PT; merged about 6:18 PM PT. Deploys finished 6:25 (#178), 6:33 (#179), 6:39 (#180) and 6:44 PM PT (#181).
+- Note: the queued merges cancelled CI runs, which were re-run one by one.
+
+**4. Quota**
+
+- AWS Lambda concurrent executions in us-west-1: 10 → 1000. Request `615df9a25e17402e89de1fd03c366355pjT7TyR9` filed at 10:51 AM PT Oct 13; status: pending.
+
+**5. Post-deploy checklist (in progress, results pending)**
+
+1. Verify the deploy: Lambdas updated, `ListBucket` present, #180 code live.  
+   Results: pending.
+2. Purge `invdash-job-dlq` (112 stale Oct 7–12 messages, mostly dashboard-build `LeaseHeld` plus already-fixed bugs) ONLY after #180 is verified, and only with Ram's explicit go-ahead.  
+   Results: pending.
+3. Rerun `invdash-short-interest` and `invdash-news-sentiment` (#177 all-ticker news check).  
+   Results: pending.
+4. Check alarms (`invdash-lambda-errors`, `failed-runs`, `throttles`, `site-api-5xx`, `prefs-api-serving-read-failed`) and the quota status.  
+   Results: pending.
+
 ## Hard rules (do not repeat)
 
 1. Never apply a plan that destroys the jobs stack because `jobs_image_uri` is empty or wrong.  
