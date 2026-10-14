@@ -5,6 +5,16 @@
 **Window covered:** new mail since the previous check at 11:09 AM PT
 **Scope:** read-only email review. The AWS account itself was not queried.
 
+> **Standing note:** This report is kept current with new investor-dashboard alert and ops issues as they are filed and fixed, starting with #182–#184. When a related issue is opened or closed (alarm causes, prefs-api serving/chart permissions, collector date windows, notifier behavior), add it to the "Tracked issues" section below with its status.
+
+## Tracked issues
+
+| Issue | Topic | Status |
+|---|---|---|
+| [#182](https://github.com/ram290476/investor-dashboard/issues/182) | Red alarms: `invdash-failed-runs` (Census empty body) and `invdash-dlq-not-empty` (regulatory-feeds polars ComputeError); alert notifier suppresses OK emails (1 per alarm per hour, dedup ignores ALARM/OK) | Open, fix in progress |
+| [#183](https://github.com/ram290476/investor-dashboard/issues/183) | prefs-api chart route AccessDenied / `SERVING_READ_FAILED` for missing `serving/chart_data/` (extends #178) | Open, fix in progress |
+| [#184](https://github.com/ram290476/investor-dashboard/issues/184) | news-sentiment Finnhub empty in the evening (date window); log ticker on empty fetches | Open, fix in progress |
+
 ## Summary
 
 - Nothing came in from real people since the 11:09 AM PT check.
