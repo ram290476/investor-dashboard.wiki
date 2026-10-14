@@ -120,7 +120,7 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
 
 - AWS Lambda concurrent executions in us-west-1: 10 → 1000. Request `615df9a25e17402e89de1fd03c366355pjT7TyR9` filed at 10:51 AM PT Oct 13; status: approved (CASE_CLOSED at 12:23 PM PT; account concurrency now 1000).
 
-**5. Post-deploy checklist (in progress, results pending)**
+**5. Post-deploy checklist (completed Oct 13)**
 
 1. Verify the deploy: Lambdas updated, `ListBucket` present, #180 code live.  
    Results (7:24–7:27 PM PT): verified. Five job Lambdas run image `2449022` (#181 merge, includes #178–#181); prefs-api updated 6:25 PM PT with `STOCK_NOT_READY`; role has `ListBucket` on `catalog/*` and `serving/stock/*`; #180 `skip_when_leased=True` confirmed in the deployed image.
