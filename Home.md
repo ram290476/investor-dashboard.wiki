@@ -6,6 +6,7 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 
 - [Dashboard features](Dashboard-features) — what the product does (from `design/` mockups) and what `apps/web` ships today
 - [Themes](Themes) — color themes and Cognito login branding (#64): the six theme palettes, the Theme & display picker, implementation status and open questions
+- [Safe storage](Safe-storage) — private-mode-safe browser storage (#214, PR #215): what it is, how the Web Storage, cookie and memory fallbacks work, and the sign-in and theme problems it fixes
 - [Continuous integration](Continuous-integration) — CI workflow: triggers, checks, and what it does not deploy
 - [Continuous deployment](Continuous-deployment) — Deploy production: OIDC, bootstrap rules, image push, site publish
 - [Data collectors](Data-collectors) — how collectors run, lake layout, job table, planned feeds (#41), operations and known gaps
