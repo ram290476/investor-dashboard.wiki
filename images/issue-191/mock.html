@@ -1,0 +1,45 @@
+<!doctype html><html data-theme="industrial-dark"><head><meta charset="utf-8"><style>
+:root[data-theme=industrial-dark]{--bg:#0B0E13;--surface:#12161D;--surface-2:#1A2029;--border:#2A323E;--text:#E6EAF0;--text-2:#C5CDD8;--muted:#9BA6B5;--faint:#8B96A6;--accent:#6CA6FF;--up:#3FB950;--down:#F85149;--warn:#E3B341;--grid:#222A35}
+:root[data-theme=clean-light]{--bg:#F3F5F8;--surface:#FFFFFF;--surface-2:#F0F3F7;--border:#D5DBE3;--text:#111827;--text-2:#374151;--muted:#4B5563;--faint:#5B6472;--accent:#1A62D6;--up:#0B7A3B;--down:#C62828;--warn:#8A5A00;--grid:#E5E9EF}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;font-size:14px}
+.wrap{width:1180px;padding:24px}.mono{font-family:"IBM Plex Mono",Consolas,monospace}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:13px;margin-bottom:16px}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+.ph h2{margin:0;font-size:15px}.sub{color:var(--muted);font-size:12px}
+.ex{background:var(--warn);color:#000;font-weight:700;font-size:11px;padding:2px 8px;border-radius:999px;margin-left:8px}
+.chart{height:200px;margin:14px 18px;border:1px dashed var(--border);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--faint);background:repeating-linear-gradient(0deg,transparent 0 39px,var(--grid) 39px 40px)}
+.row{display:grid;grid-template-columns:200px 130px 1fr 150px 30px;gap:16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:600;font-size:12px}
+.buy{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}.sell{background:color-mix(in srgb,var(--down) 18%,transparent);color:var(--down)}.neu{background:var(--surface-2);color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:var(--down);overflow:hidden}.bar i{display:block;height:100%;background:var(--up)}
+.bl{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}
+.det{padding:6px 18px 16px 234px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:5px 8px;text-align:left;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500}
+.note{font-size:12px;color:var(--text-2);margin:6px 0}.warnn{color:var(--warn)}
+.foot{padding:12px 18px;font-size:11px;color:var(--faint)}
+.nd{color:var(--faint);font-style:italic}
+.tabs{display:flex;gap:6px}.tabs span{font-size:12px;padding:3px 9px;border:1px solid var(--border);border-radius:6px;color:var(--muted)}.tabs .on{color:var(--accent);border-color:var(--accent)}
+</style></head><body><div class="wrap" id="root"></div><script>
+const st=new URLSearchParams(location.search).get('state')||'default';
+const H=st==='nodata'?[
+ {h:'Short-term',w:'Next week',r:'Neutral',c:'neu',b:46,n:[6,4,7],e:'Mixed signals: price above 20-day EMA but MACD below signal and RSI 47. Short-term (Neutral) and intermediate-term (Sell) do not align.',conf:'Low agreement'},
+ {h:'Intermediate-term',w:'3 weeks – 1 month',r:'Sell',c:'sell',b:36,n:[4,3,7],e:'Price below 50-day SMA; ADX 18 (weak trend).',conf:''},
+ {h:'Long-term',w:'Next 3 months',nd:'Not enough data — needs ≥ 200 trading days of history (EXAMPLE has 142).'}]:[
+ {h:'Short-term',w:'Next week',r:'Buy',c:'buy',b:64,n:[7,3,4],e:'Price above 20-day EMA, MACD above signal, RSI 58 (not overbought).'},
+ {h:'Intermediate-term',w:'3 weeks – 1 month',r:'Buy',c:'buy',b:60,n:[6,4,4],e:'Price above 50-day SMA; ADX 24 confirms a moderate uptrend.',ev:'Earnings in 9 days (inside this horizon) — event risk.'},
+ {h:'Long-term',w:'Next 3 months',r:'Strong Buy',c:'buy',b:82,n:[9,2,2],e:'Price above 200-day SMA; 50-day above 200-day (golden cross); 3M performance +11% vs SPY +4%.'}];
+let s=`<div class="panel"><div class="ph"><div><h2>EXAMPLE Corp (EXAMPLE) · Price chart <span class="ex">EXAMPLE DATA</span></h2></div><div class="tabs"><span>1W</span><span>1M</span><span class="on">3M</span><span>6M</span><span>YTD</span></div></div><div class="chart">Existing chart panel (stub)</div></div>
+<div class="panel" id="ts"><div class="ph"><div><h2>Technical Summary <span class="ex">EXAMPLE DATA — not a prediction</span></h2><div class="sub">Indicator consensus by horizon · <a style="color:var(--accent)">Method ⓘ</a></div></div><div class="sub mono">As of Oct 13, 2026 4:00 PM ET · data delayed</div></div>`;
+H.forEach((x,i)=>{s+=`<div class="row" id="r${i}"><div><b>${x.h}</b><div class="sub">${x.w}</div></div>`;
+ if(x.nd){s+=`<div><span class="pill neu">—</span></div><div class="nd" style="grid-column:span 2">${x.nd}</div><div></div></div>`;return}
+ s+=`<div><span class="pill ${x.c}">${x.r}</span>${x.conf?`<div class="sub warnn">⚠ ${x.conf}</div>`:''}</div><div><div class="bar"><i style="width:${x.b}%"></i></div><div class="bl"><span style="color:var(--up)">${x.b}% of signals bullish</span><span style="color:var(--down)">${100-x.b}% bearish</span></div><div class="note">${x.e}</div>${x.ev?`<div class="note warnn">⚠ ${x.ev}</div>`:''}</div><div class="mono sub">Buy ${x.n[0]} · Neutral ${x.n[1]} · Sell ${x.n[2]}</div><div class="sub">${i==0&&st!=='nodata'?'▾':'▸'}</div></div>`;
+ if(i==0&&st!=='nodata')s+=`<div class="det" id="d0"><table><tr><th>Group</th><th>Rating</th><th>Buy / Neutral / Sell</th><th>Score</th></tr>
+<tr><td>Moving Averages</td><td><span class="pill buy">Buy</span></td><td class="mono">5 / 1 / 2</td><td class="mono">+0.38</td></tr>
+<tr><td>Oscillators</td><td><span class="pill neu">Neutral</span></td><td class="mono">2 / 2 / 2</td><td class="mono">0.00</td></tr>
+<tr><td><b>Summary</b></td><td><span class="pill buy">Buy</span></td><td class="mono">7 / 3 / 4</td><td class="mono">+0.21</td></tr></table>
+<table style="margin-top:8px"><tr><th>Indicator</th><th>Value</th><th>Vote</th></tr><tr><td>Price vs EMA 20</td><td class="mono">101.4 &gt; 98.7</td><td style="color:var(--up)">Buy</td></tr><tr><td>MACD (12,26,9)</td><td class="mono">0.84 &gt; 0.61</td><td style="color:var(--up)">Buy</td></tr><tr><td>RSI (14)</td><td class="mono">58</td><td style="color:var(--muted)">Neutral</td></tr><tr><td>Stochastic (14,3,3)</td><td class="mono">83</td><td style="color:var(--down)">Sell</td></tr></table>
+<div class="note">Support <span class="mono">96.20</span> · <span class="mono">93.80</span> &nbsp; Resistance <span class="mono">104.50</span> · <span class="mono">108.10</span></div></div>`;});
+s+=`<div class="foot">Percentages are the share of indicator signals that are bullish vs bearish (neutral excluded), not probabilities of a price move. Technical summary for informational and educational purposes only. Not investment advice or a recommendation to buy or sell any security. Ratings are derived mechanically from technical indicators, reflect past price data, and do not guarantee future results.</div></div>`;
+document.getElementById('root').innerHTML=s;
+const t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t;
+</script></body></html>
