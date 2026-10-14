@@ -11,16 +11,16 @@
 
 | Issue | Topic | Status |
 |---|---|---|
-| [#182](https://github.com/ram290476/investor-dashboard/issues/182) | Red alarms: `invdash-failed-runs` (Census empty body) and `invdash-dlq-not-empty` (regulatory-feeds polars ComputeError); alert notifier suppresses OK emails (1 per alarm per hour, dedup ignores ALARM/OK) | Fix PRs open, CI passing, awaiting review: [#186](https://github.com/ram290476/investor-dashboard/pull/186) regulatory-feeds schema, [#187](https://github.com/ram290476/investor-dashboard/pull/187) Census (BOPGS seasonally adjusted, empty body counts as no data), [#188](https://github.com/ram290476/investor-dashboard/pull/188) notifier dedup by state. DLQ purge needed after #186 deploys. |
-| [#183](https://github.com/ram290476/investor-dashboard/issues/183) | prefs-api chart route AccessDenied / `SERVING_READ_FAILED` for missing `serving/chart_data/` (extends #178) | Open. Fix PR [#185](https://github.com/ram290476/investor-dashboard/pull/185) open, CI passing, unmerged (Oct 14): `s3:ListBucket` on `serving/chart_data/*`, missing chart → 404 `CHART_NOT_READY` instead of 502 `SERVING_READ_FAILED`, ticker logged on chart-route errors. |
-| [#184](https://github.com/ram290476/investor-dashboard/issues/184) | news-sentiment Finnhub empty in the evening (date window); log ticker on empty fetches | Open. Fix PR [#189](https://github.com/ram290476/investor-dashboard/pull/189) open, unmerged, CI check `validate` still pending (Oct 14): Finnhub window yesterday through today (ET), `finnhub_fetch` log with ticker and row count. |
+| [#182](https://github.com/ram290476/investor-dashboard/issues/182) | Red alarms: `invdash-failed-runs` (Census empty body) and `invdash-dlq-not-empty` (regulatory-feeds polars ComputeError); alert notifier suppresses OK emails (1 per alarm per hour, dedup ignores ALARM/OK) | **Closed** (Oct 14). Merged: [#186](https://github.com/ram290476/investor-dashboard/pull/186) regulatory-feeds schema, [#187](https://github.com/ram290476/investor-dashboard/pull/187) Census (BOPGS SA, empty body = no data), [#188](https://github.com/ram290476/investor-dashboard/pull/188) notifier dedup by state. Remaining: purge `invdash-job-dlq` after #186 deploy (needs Ram's OK) and confirm both alarms OK. |
+| [#183](https://github.com/ram290476/investor-dashboard/issues/183) | prefs-api chart route AccessDenied / `SERVING_READ_FAILED` for missing `serving/chart_data/` (extends #178) | **Closed** (Oct 14). Merged [#185](https://github.com/ram290476/investor-dashboard/pull/185): `s3:ListBucket` on `serving/chart_data/*`, missing chart → 404 `CHART_NOT_READY`, ticker logged on chart-route errors. |
+| [#184](https://github.com/ram290476/investor-dashboard/issues/184) | news-sentiment Finnhub empty in the evening (date window); log ticker on empty fetches | **Closed** (Oct 14). Merged [#189](https://github.com/ram290476/investor-dashboard/pull/189): Finnhub window yesterday through today (ET), `finnhub_fetch` log with ticker and row count. |
 
 ## Summary
 
 - Nothing came in from real people since the 11:09 AM PT check.
 - The only new mail was AWS CloudWatch alarm emails (US West, N. California).
 - No emails were changed during the review itself.
-- **Update Oct 14:** Causes of several alarms in this report are now tracked in #182–#184 (see Tracked issues). The recurring `serving-read-failed` errors (R1) map to the prefs-api chart route permission gap in #183, and the `invdash-lambda-errors` flaps (A1) are driven by the regulatory-feeds failure in #182. All fix PRs are open and unmerged.
+- **Update Oct 14:** Causes of several alarms in this report are now tracked in #182–#184 (see Tracked issues). The recurring `serving-read-failed` errors (R1) map to the prefs-api chart route permission gap in #183, and the `invdash-lambda-errors` flaps (A1) are driven by the regulatory-feeds failure in #182. **Later Oct 14:** #182–#184 are closed; fix PRs #185–#189 are merged. Remaining ops step for #182: purge `invdash-job-dlq` after #186 deploy (Ram's OK) and confirm alarms OK.
 
 ## AWS alarms
 
@@ -31,7 +31,7 @@
 
 Both alarms have been flapping between ALARM and OK all morning, starting around 7:21 AM PT. The prefs API serving-read failure is the one that still needs attention.
 
-**Update Oct 14:** #183 found that `SERVING_READ_FAILED` on `GET /chart/{ticker}` comes from a missing `serving/chart_data/{TICKER}.json` returning AccessDenied (no `ListBucket` on that prefix). Fix in PR #185 (open). See R1.
+**Update Oct 14:** #183 found that `SERVING_READ_FAILED` on `GET /chart/{ticker}` comes from a missing `serving/chart_data/{TICKER}.json` returning AccessDenied (no `ListBucket` on that prefix). Fix in PR #185 (**merged**, #183 closed). See R1.
 
 ## Follow-up actions taken after the review
 
@@ -86,7 +86,7 @@ Each security issue, configuration issue, and recurring error has its remediatio
 - **(Unverified):** the actual cause. It isn't in the email.
 - **Update Oct 14:** For the chart route, the cause is now known (#183, extends #178). The prefs-api role can `GetObject` on `serving/chart_data/*` but had no `s3:ListBucket` for that prefix, so a missing `serving/chart_data/{TICKER}.json` returned AccessDenied and surfaced as 502 `SERVING_READ_FAILED` (six such requests for one user on Oct 13 around 7:26 PM PT). #178 only covered `serving/stock/*`. Whether every Oct 10 burst came from this route is not verified.
 
-**Update Oct 14, fix in PR [#185](https://github.com/ram290476/investor-dashboard/pull/185) (open, CI passing, unmerged):**
+**Update Oct 14, fix in PR [#185](https://github.com/ram290476/investor-dashboard/pull/185) (**merged**, #183 closed):**
 - Terraform: `s3:ListBucket` with prefix `serving/chart_data/*` on the prefs-api role (same pattern as #178), so a missing chart reads as NoSuchKey.
 - Code: NoSuchKey / 404 / AccessDenied-on-missing for chart data maps to a clean **404 `CHART_NOT_READY`** instead of `SERVING_READ_FAILED`. KMS denials and throttling still surface as `SERVING_READ_FAILED`.
 - Logging: `prefs_api_error` on `GET /chart/{ticker}` now includes the ticker.
@@ -309,10 +309,10 @@ Each security issue, configuration issue, and recurring error has its remediatio
 
 **Update Oct 14, CloudWatch alarm email noise (#182):**
 - The opposite problem also exists: `invdash-alert-notifier` (only subscriber of `invdash-ops-alarms`) dedups on `alarm:<name>` with 1 message per 60 min (`EMAIL_MAX_PER_WINDOW=1`, `EMAIL_WINDOW_MINUTES=60`), ignoring ALARM vs OK. OK emails arriving within the hour were suppressed, so operations got 7 ALARM emails overnight and no recoveries.
-- PR [#188](https://github.com/ram290476/investor-dashboard/pull/188) (open, CI passing, unmerged): the key becomes `alarm:<name>:<STATE>` (ALARM / OK / INSUFFICIENT_DATA); repeats of the same state stay capped. Side effect: the key is shared by both channels, so SMS will also send one recovery text per incident. Email-only recoveries would need a follow-up keyed on channel.
+- PR [#188](https://github.com/ram290476/investor-dashboard/pull/188) (**merged**, part of closed #182): the key becomes `alarm:<name>:<STATE>` (ALARM / OK / INSUFFICIENT_DATA); repeats of the same state stay capped. Side effect: the key is shared by both channels, so SMS will also send one recovery text per incident. Email-only recoveries would need a follow-up keyed on channel.
 - Alarm causes behind the current noise (#182):
-  - `invdash-failed-runs`: the release-day Census source asked for `BOPG` with `seasonally_adj=yes`, which doesn't exist, so Census returned an empty body (`JSONDecodeError`). PR [#187](https://github.com/ram290476/investor-dashboard/pull/187) switches to `BOPGS` seasonally adjusted and treats a 204/empty body as no data (`census_no_data`, 0 rows, not a failed run).
-  - `invdash-dlq-not-empty`: regulatory-feeds polars schema-inference `ComputeError` on insider-name columns; fixed in PR [#186](https://github.com/ram290476/investor-dashboard/pull/186) (see A1).
+  - `invdash-failed-runs`: the release-day Census source asked for `BOPG` with `seasonally_adj=yes`, which doesn't exist, so Census returned an empty body (`JSONDecodeError`). PR [#187](https://github.com/ram290476/investor-dashboard/pull/187) (**merged**) switches to `BOPGS` seasonally adjusted and treats a 204/empty body as no data (`census_no_data`, 0 rows, not a failed run).
+  - `invdash-dlq-not-empty`: regulatory-feeds polars schema-inference `ComputeError` on insider-name columns; fixed in PR [#186](https://github.com/ram290476/investor-dashboard/pull/186) (**merged**, see A1).
   - After #186 deploys, `invdash-job-dlq` must be purged (needs Ram's OK) and both alarms confirmed back to OK.
 
 #### S6. IAM changes via CloudTrail (Terraform from GitHub Actions). Low, **expected**
@@ -368,7 +368,7 @@ Each security issue, configuration issue, and recurring error has its remediatio
 - The alarm has no `FunctionName` dimension, so the email can't say which function failed.
 - Each ALARM cleared within about 3 minutes, which fits jobs that fail on a schedule rather than a sustained outage.
 - **(Unverified):** the actual failing function and the error. Neither appears in any email.
-- **Update Oct 14:** Per #182, `invdash-regulatory-feeds` fails hourly (:25) with polars `ComputeError: could not append value: "Liu Teyin M" of type: str` (schema inferred from the first 100 rows, mostly `None` names), and this drives every overnight `invdash-lambda-errors` flap; exhausted retries fill `invdash-job-dlq`. Not verified that it explains the Oct 9 bursts. PR [#186](https://github.com/ram290476/investor-dashboard/pull/186) (open, CI passing, unmerged) builds frames with `infer_schema_length=None` and casts name/role/code columns to `Utf8`, with a regression test. Purge the DLQ after it deploys (needs Ram's OK).
+- **Update Oct 14:** Per #182, `invdash-regulatory-feeds` fails hourly (:25) with polars `ComputeError: could not append value: "Liu Teyin M" of type: str` (schema inferred from the first 100 rows, mostly `None` names), and this drives every overnight `invdash-lambda-errors` flap; exhausted retries fill `invdash-job-dlq`. Not verified that it explains the Oct 9 bursts. PR [#186](https://github.com/ram290476/investor-dashboard/pull/186) (**merged**, #182 closed) builds frames with `infer_schema_length=None` and casts name/role/code columns to `Utf8`, with a regression test. Purge the DLQ after it deploys (needs Ram's OK).
 
 **Remediation steps:**
 1. Find the failing function(s) with a CloudWatch Logs Insights query across `/aws/lambda/invdash-*`, for Oct 9 1:15–2:05 PM and 3:45–4:35 PM PT (20:15–21:05 and 22:45–23:35 UTC):
@@ -466,7 +466,7 @@ Each security issue, configuration issue, and recurring error has its remediatio
 
 ### Anything else
 
-- **Update Oct 14, news-sentiment (#184):** Finnhub returned empty lists for every ticker around 6:16–7:27 PM PT Oct 13 (recovered around 11:16 PM), and morning runs had 2 of 12 tickers with 0 headlines (tickers not logged). Likely cause: `from`/`to` covered a single Eastern date. PR [#189](https://github.com/ram290476/investor-dashboard/pull/189) (open, unmerged, CI `validate` pending) widens the window to at least yesterday through today in America/New_York (older catch-up watermark still widens further), logs `finnhub_fetch` with ticker, rows, from, to, and leaves RSS / Massive / Alpha Vantage unchanged. No alarm in this report was tied to it.
+- **Update Oct 14, news-sentiment (#184):** Finnhub returned empty lists for every ticker around 6:16–7:27 PM PT Oct 13 (recovered around 11:16 PM), and morning runs had 2 of 12 tickers with 0 headlines (tickers not logged). Likely cause: `from`/`to` covered a single Eastern date. PR [#189](https://github.com/ram290476/investor-dashboard/pull/189) (**merged**, #184 closed) widens the window to at least yesterday through today in America/New_York (older catch-up watermark still widens further), logs `finnhub_fetch` with ticker, rows, from, to, and leaves RSS / Massive / Alpha Vantage unchanged. No alarm in this report was tied to it.
 
 - **SNS subscription confirmations** (5 emails, already archived): Tue Oct 6, 2:22 AM PT (×3) and Thu Oct 8, 8:46 AM PT (×2). Topics: `invdash-ops-alerts` (us-west-1), `invdash-security-alerts` (us-west-1), `invdash-ops-alerts-us-east-1`.
   - Alerts are arriving, so the us-west-1 topics are confirmed. **(Unverified):** whether the us-east-1 topic subscription was confirmed. No us-east-1 alarm emails were seen, but the IAM and sign-in events come from us-east-1 EventBridge.
