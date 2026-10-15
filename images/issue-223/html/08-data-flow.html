@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#0B0E13;color:#E6EAF0;font:13px "IBM Plex Sans",system-ui,sans-serif}
+.g{display:grid;grid-template-columns:240px 40px 250px 40px 250px 40px 220px;align-items:center;padding:24px;row-gap:14px}
+.b{border:1px solid #2A323E;background:#12161D;border-radius:6px;padding:10px}.b b{display:block;margin-bottom:4px}
+.s{color:#9BA6B5;font-size:11px}.x{border-color:#F85149;border-style:dashed;opacity:.8}.a{color:#6CA6FF;text-align:center;font-size:20px}
+h1{font-size:16px;margin:20px 24px 0}.col{display:flex;flex-direction:column;gap:12px}
+</style><h1>Fund Data Collector: data flow (#223)</h1>
+<div class="g">
+<div class="col">
+<div class="b"><b>Watchlist union</b><span class="s">app/universe.py · DynamoDB invdash-user-prefs<br>ONLY ticker source, no static fund list</span></div>
+<div class="b"><b>SEC company_tickers_mf.json</b><span class="s">ticker → CIK / series / class</span></div>
+<div class="b"><b>EDGAR full-text / company search</b><span class="s">fallback for funds missing from mf (e.g. ARKVX)</span></div>
+<div class="b"><b>SEC N-PORT + N-CEN + 13F</b><span class="s">quarterly, ~60-day lag · 10 req/s</span></div>
+<div class="b"><b>Yahoo quoteSummary</b><span class="s">best effort, crumb, weekly</span></div>
+<div class="b x"><b>ARK daily CSVs</b><span class="s">DISABLED: Terms of Use forbid automated extraction</span></div>
+</div><div class="a">→</div>
+<div class="col">
+<div class="b"><b>fund-filings job</b><span class="s">detect funds, resolve CIK/series, derive 13F manager from N-CEN adviser, parse N-PORT/13F</span></div>
+<div class="b"><b>fund-profile job</b><span class="s">expense, category, family, net assets, sectors</span></div>
+<div class="b x"><b>fund-daily-holdings job</b><span class="s">enabled=false until written permission</span></div>
+</div><div class="a">→</div>
+<div class="col">
+<div class="b"><b>S3 lake</b><span class="s">raw/fund_filings/ · raw/fund_profile/<br>curated/fund_universe/fund_map.json (mapping cache)<br>curated/fund_holdings/ · manager_holdings/ · fund_profile/</span></div>
+<div class="b"><b>dashboard build: source order</b><span class="s">ARK daily (if permitted) → N-PORT → Yahoo top holdings<br>each field carries source + as_of</span></div>
+</div><div class="a">→</div>
+<div class="col">
+<div class="b"><b>serving/funds/&lt;T&gt;.json</b><span class="s">+ instrument_kind on serving/stock/&lt;T&gt;.json</span></div>
+<div class="b"><b>prefs-api GET /fund/&lt;T&gt;</b><span class="s">404 FUND_NOT_READY when missing</span></div>
+<div class="b"><b>Company page: Fund holdings panel</b><span class="s">after Technical Summary · top 10 / show all</span></div>
+</div></div>
