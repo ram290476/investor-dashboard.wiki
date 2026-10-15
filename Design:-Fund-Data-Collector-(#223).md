@@ -17,7 +17,7 @@ For a fund ticker, show what the fund holds: top positions, % of net assets, ove
 - **13F managers are derived**, not hard-coded: take the adviser from each fund's latest N-CEN and resolve it to a CIK that files 13F-HR. For ARK that is ARK Investment Management LLC, 1697748. Which derived managers to include is an open question.
 
 ### is_fund flag (set once)
-The is_fund flag on a ticker/company record is stamped once, during the first data collection when the ticker is originally added, based on whether 13F data is present. It never resets or flips off later, even if a subsequent quarter's 13F comes back empty. Implemented in draft PR #224; consumed by the 13F summary panel in draft PR #225. An admin can reset it with `POST /admin/fund-flag/{ticker}/reset` (admin group only, never the demo account), which deletes `curated/fund_universe/is_fund/<T>.json` and logs who, when and the old value, so the next collection re-stamps it.
+The is_fund flag on a ticker/company record is stamped once, during the first data collection when the ticker is originally added, based on whether 13F data is present. It never resets or flips off later, even if a subsequent quarter's 13F comes back empty. Implemented in draft PR #224; consumed by the Fund summary panel in draft PR #225. An admin can reset it with `POST /admin/fund-flag/{ticker}/reset` (admin group only, never the demo account), which deletes `curated/fund_universe/is_fund/<T>.json` and logs who, when and the old value, so the next collection re-stamps it.
 
 ### Sources and precedence
 | Source | Use | Status |
@@ -65,7 +65,7 @@ Public NPORT-P is available **only for each fund's fiscal-quarter-end month**, a
 ### Placement
 Company page: header → chart panel → Technical Summary → **Fund holdings**. Operating KPIs, Fundamentals, Company metrics and Quarterly call notes are hidden for funds. The panel is **hidden entirely** for non-fund tickers: no DOM node, no fetch.
 
-**13F summary panel:** a separate 13F summary panel is in progress in draft PR [#225](https://github.com/ram290476/investor-dashboard/pull/225). Its data, including the set-once `is_fund` flag, comes from draft PR [#224](https://github.com/ram290476/investor-dashboard/pull/224).
+**Fund summary panel:** a separate Fund summary panel is in progress in draft PR [#225](https://github.com/ram290476/investor-dashboard/pull/225). Its data, including the set-once `is_fund` flag, comes from draft PR [#224](https://github.com/ram290476/investor-dashboard/pull/224).
 
 ![Top 10, Industrial Dark](https://raw.githubusercontent.com/wiki/ram290476/investor-dashboard/images/issue-223/01-panel-industrial-dark-top10.png)
 
