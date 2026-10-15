@@ -16,6 +16,7 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Company Metrics Collector](Company-Metrics-Collector) — company_ir collect/extract/serve jobs (#132): schedule and the Monday/earnings-window rule, run history, Tesla data and metric approval status, known issues
 - [Data collectors API keys](Data-collectors-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
 - [Configuring Alerts](Configuring-Alerts) — per-issue caps on email and SMS (PR #153 and #157, deployed; per-CVE key in PR #158, deployed), email recipients, SNS topics, CloudWatch alarms and metric filters, EventBridge rules, structured log events, and how to add a new alert
+- [Vulnerability Fixes](Vulnerability-Fixes) — every round of security fixes for the images and dependencies (first round: Inspector scan of Oct 14 2026, #221 / PR #222): a table of each CVE with before and fixed versions and status, how the fix was verified, and the checks to run after deploy
 - [Build issues](Build-issues) — CI, image, and PR check failures with remediations
 - [Deployment issues](Deployment-issues) — Terraform, OIDC Deploy, Cognito/site cutover issues with remediations
 
