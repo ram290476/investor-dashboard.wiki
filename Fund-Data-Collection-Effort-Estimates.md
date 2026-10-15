@@ -45,6 +45,7 @@ Effort estimates for the fund data collector and the Fund holdings panel tracked
 - **"Monthly" N-PORT holdings:** SEC makes NPORT-P public only for each fund's fiscal-quarter-end month, about 50–60 days later. The estimate covers those quarterly public filings.
 - **Not included:** a fuller 13F manager or overlap view beyond the watchlist highlight, at about +1 day.
 - **Added after this estimate, not sized here:** the set-once `is_fund` flag rule (draft PR #224) and the Fund summary panel (draft PR #225).
+- **Also added after this estimate, not sized here:** the admin-only fund-flag reset (Admin tab in draft PR #225, `POST /admin/fund-flag/{ticker}/reset` in draft PR #224). See [Design: Fund Data Collector (#223)](https://github.com/ram290476/investor-dashboard/wiki/Design:-Fund-Data-Collector-(%23223)).
 
 ## Related
 

@@ -19,6 +19,21 @@ For a fund ticker, show what the fund holds: top positions, % of net assets, ove
 ### is_fund flag (set once)
 The is_fund flag on a ticker/company record is stamped once, during the first data collection when the ticker is originally added, based on whether 13F data is present. It never resets or flips off later, even if a subsequent quarter's 13F comes back empty. Implemented in draft PR #224; consumed by the Fund summary panel in draft PR #225. An admin can reset it with `POST /admin/fund-flag/{ticker}/reset` (admin group only, never the demo account), which deletes `curated/fund_universe/is_fund/<T>.json` and logs who, when and the old value, so the next collection re-stamps it.
 
+#### Resolved: a wrong first stamp is not permanent
+A bad first stamp can be fixed:
+1. An admin opens the admin-only **Admin** tab in Account settings (draft PR [#225](https://github.com/ram290476/investor-dashboard/pull/225)). Its **Type** column shows **Fund**, **Stock** or **Not stamped**.
+2. The admin resets the ticker's fund flag. This calls `POST /admin/fund-flag/{ticker}/reset` (draft PR [#224](https://github.com/ram290476/investor-dashboard/pull/224)).
+3. The next collection re-stamps the ticker.
+
+The demo account never sees the Admin tab.
+
+![Admin tab: Fund flag reset (draft PR #225)](https://raw.githubusercontent.com/wiki/ram290476/investor-dashboard/images/issue-223/13-reset-button.png)
+
+Panels that read the flag (rendered from the current draft PR #225 code, branch `feat/223-fund-holdings-panel`):
+
+![Fund summary panel, Industrial Dark (draft PR #225)](https://raw.githubusercontent.com/wiki/ram290476/investor-dashboard/images/issue-223/14-fund-summary-industrial-dark.png)
+![Fund holdings panel, Industrial Dark (draft PR #225)](https://raw.githubusercontent.com/wiki/ram290476/investor-dashboard/images/issue-223/15-fund-holdings-pr225-industrial-dark.png)
+
 ### Sources and precedence
 | Source | Use | Status |
 |---|---|---|
@@ -123,5 +138,6 @@ About **8.75 days** without the ARK daily source (about 9.75 with it). That incl
 5. For ARKVX, which is NAV-only, should the Technical Summary be hidden or shown degraded?
 6. Should v1 show changes between filings?
 7. For funds, should the filings and insider rows be hidden, or show filings filtered to the series?
+8. ~~What if a ticker is stamped wrong on its first collection?~~ **Resolved:** an admin resets it from the Admin tab (`POST /admin/fund-flag/{ticker}/reset`), and the next collection re-stamps it. See [Resolved: a wrong first stamp is not permanent](#resolved-a-wrong-first-stamp-is-not-permanent).
 
 Full scope: issue [#223](https://github.com/ram290476/investor-dashboard/issues/223).

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<style>body{margin:0;padding:16px;background:var(--page)} .stock-page{display:block;max-width:980px;margin:0 auto}</style>
+</head><body><main class="stock-page" id="root" data-stock-tab="overview" data-instrument-kind="fund"></main>
+<script type="module">
+import { applyTheme } from "./theme.js";
+import { renderFundSummaryPanels } from "./fund-summary.js";
+const q = new URLSearchParams(location.search);
+applyTheme({ theme: q.get("theme") || "industrial-dark" });
+const docs = await (await fetch("sample-funds-13f.json")).json();
+const doc = docs[q.get("t") || "ARKK"];
+document.getElementById("root").append(...renderFundSummaryPanels(doc, "ready", document));
+document.body.dataset.ready = "1";
+</script></body></html>
