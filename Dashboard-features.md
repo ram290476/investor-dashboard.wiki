@@ -208,7 +208,13 @@ for serving contracts, source gaps and marker alignment.
 
   ![News grid after #306](images/issue-306-after.png)
 
-- See [#308](https://github.com/ram290476/investor-dashboard/issues/308): Sankey defaults to the last active quarter per ticker; the Overview macro-signals column is collapsible; the "Trend scoreboard" label was removed ([PR #311](https://github.com/ram290476/investor-dashboard/pull/311); screenshots to follow once merged and live).
+- See [#308](https://github.com/ram290476/investor-dashboard/issues/308): Sankey defaults to the last active quarter per ticker; the Overview macro-signals column is collapsible; the "Trend scoreboard" label was removed (fixed by [PR #311](https://github.com/ram290476/investor-dashboard/pull/311), live as `?v=127c0cd`).
+
+  ![Sankey TSLA after #308](images/issue-308-after-sankey-tsla.png)
+  ![Sankey NVDA after #308](images/issue-308-after-sankey-nvda.png)
+  ![Overview macro-signals column collapsed after #308](images/issue-308-after-overview-collapsed.png)
+  ![Overview macro-signals column expanded after #308](images/issue-308-after-overview-expanded.png)
+  ![Overview without Trend scoreboard label after #308](images/issue-308-after-overview-label.png)
 
 ## Design vs data honesty
 
