@@ -7,10 +7,10 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Dashboard features](Dashboard-features) — what the product does (from `design/` mockups) and what `apps/web` ships today
 - [Themes](Themes) — color themes and Cognito login branding (#64): the six theme palettes, the Theme & display picker, implementation status and open questions
 - [Safe storage](Safe-storage) — private-mode-safe browser storage (#214, PR #215): what it is, how the Web Storage, cookie and memory fallbacks work, and the sign-in and theme problems it fixes
-- [Continuous integration](Continuous-integration) — CI workflow: triggers, checks, and what it does not deploy
+- [Continuous integration](Continuous-integration-%26-Build-Valudation) — CI workflow: triggers, checks, and what it does not deploy
 - [Continuous deployment](Continuous-deployment) — Deploy production: OIDC, bootstrap rules, image push, site publish
 - [Data collectors](Data-collectors) — how collectors run, lake layout, job table, planned feeds (#41), operations and known gaps
-- [Data collectors API keys](Data-collectors-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
+- [Data collectors API keys](Data-collectoion-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
 - [Implementation plan: trend metrics serving layer (#26)](Implementation:-trend-metrics-serving-layer-(%2326)) — UI, data services, infra, security, docs and phased PRs for trend_metrics
 - [Company-specific ticker page](Company-specific-ticker-page) — the per-stock page `/#stock/<TICKER>` (#87, #137): how to open it, layout, panels today and planned, data flow from the SEC EDGAR collector, proposed vs approved, open items, and how to approve metrics
   - [Company metric approval](Company-specific-ticker-page#8-company-metric-approval) — admin Approve/Undo on the company page (#147, PR #159): statuses, the Cognito `admin` group, the Show pending review / Approved only toggles, data flow, implementation, the Approve fix in PR #167 (#166 item 5), and troubleshooting
