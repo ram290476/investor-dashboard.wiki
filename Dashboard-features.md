@@ -202,6 +202,14 @@ data and real stored news scores with mock authentication/preferences. They do n
 production sign-in or deployment. See [operations](https://github.com/ram290476/investor-dashboard/blob/main/docs/operations.md)
 for serving contracts, source gaps and marker alignment.
 
+## Fix log
+
+- See [#306](https://github.com/ram290476/investor-dashboard/issues/306): news grid shows a source badge, and the dash column is the 1-day session move (fixed by [PR #307](https://github.com/ram290476/investor-dashboard/pull/307), live).
+
+  ![News grid after #306](images/issue-306-after.png)
+
+- See [#308](https://github.com/ram290476/investor-dashboard/issues/308): Sankey defaults to the last active quarter per ticker; the Overview macro-signals column is collapsible; the "Trend scoreboard" label was removed ([PR #311](https://github.com/ram290476/investor-dashboard/pull/311); screenshots to follow once merged and live).
+
 ## Design vs data honesty
 
 - Mockup figures and these screenshots are **samples** except a few dated facts called out in the UI README.
