@@ -9,6 +9,7 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Safe storage](Safe-storage) — private-mode-safe browser storage (#214, PR #215): what it is, how the Web Storage, cookie and memory fallbacks work, and the sign-in and theme problems it fixes
 - [Continuous integration](Continuous-integration-%26-Build-Validation) — CI workflow: triggers, checks, and what it does not deploy
 - [Continuous deployment](Continuous-deployment) — Deploy production: OIDC, bootstrap rules, image push, site publish
+- [Validation](Validation) — `validate` CI job, local commands, full CI run history, and Deploy production plan/destroy-check history
 - [Data collectors](Data-collectors) — how collectors run, lake layout, job table, planned feeds (#41), operations and known gaps
 - [Data collectors API keys](Data-collection-API-keys) — where to get each provider credential and how to store it with `rotate-key.sh`
 - [Implementation plan: trend metrics serving layer (#26)](Implementation:-trend-metrics-serving-layer-(%2326)) — UI, data services, infra, security, docs and phased PRs for trend_metrics
