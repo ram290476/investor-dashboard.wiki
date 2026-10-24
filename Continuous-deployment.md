@@ -14,7 +14,7 @@ How the **Deploy production** GitHub Actions workflow publishes infrastructure, 
 
 Companion pages: [Continuous integration](Continuous-integration), [Deployment issues](Deployment-issues), [Build issues](Build-issues), [Data collectors API keys](Data-collectors-API-keys).
 
-> **Standard workflow:** the end-to-end steps for new work (issue, wiki link, PR, `validate`, squash-merge, deploy destroy check, wiki screenshots) are defined in [`AGENTS.md`](https://github.com/ram290476/investor-dashboard/blob/main/AGENTS.md). See [#309](https://github.com/ram290476/investor-dashboard/issues/309) (original 5-step workflow) and [#312](https://github.com/ram290476/investor-dashboard/issues/312) (adds the wiki-link and wiki-screenshot steps).
+> **Standard workflow:** the end-to-end steps for new work (issue, wiki link, PR, `validate`, squash-merge, deploy destroy check, wiki screenshots) are defined in [`AGENTS.md`](https://github.com/ram290476/investor-dashboard/blob/main/AGENTS.md). See [#309](https://github.com/ram290476/investor-dashboard/issues/309) (original 5-step workflow) , [#312](https://github.com/ram290476/investor-dashboard/issues/312) (adds the wiki-link and wiki-screenshot steps) and [#315](https://github.com/ram290476/investor-dashboard/issues/315) (adds the project description, real CI steps, merge checklist and "Issue as source of truth").
 
 ## End-to-end picture
 
