@@ -2,6 +2,10 @@ Design for [#242](https://github.com/ram290476/investor-dashboard/issues/242). S
 
 *Oct 18, 2026 (PT).*
 
+The Research tab (formerly Deep dive) shipped after this design. Pattern detection on every catalog series is [PR #280](https://github.com/ram290476/investor-dashboard/pull/280). The Oct 26, 2026 weekly pattern cycle is [issue #318](https://github.com/ram290476/investor-dashboard/issues/318), shipped in [PR #319](https://github.com/ram290476/investor-dashboard/pull/319). Repo write-up: `docs/deep-dive.md`.
+
+Deploy [40542395958](https://github.com/ram290476/investor-dashboard/actions/runs/40542395958) (Oct 27, 2026) applied `0 to add, 22 to change, 0 to destroy`. The live site serves `styles.css?v=94df604` and `app.js?v=94df604`, and `/deep-dive.js?v=94df604` includes the empty-panel hide and the "Pattern detection / Not a forecast" label. A signed-in screenshot of the new operating-income card is not in this wiki: `#stock/TSLA/research` stays on the Cognito sign-in wall without an invited account, so `images/issue-318-after.png` was not added.
+
 ## Screenshots
 
 **Desktop 1280px, Industrial Dark (full page)**
