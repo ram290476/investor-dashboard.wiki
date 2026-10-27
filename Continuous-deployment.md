@@ -30,6 +30,7 @@ push / merge to main
         ▼
  OIDC → assume invdash-terraform-deploy
         │
+        ├─ if state show marks the Config service-linked role tainted, untaint that address only ([#322](https://github.com/ram290476/investor-dashboard/issues/322))
         ├─ (bootstrap only) plan-guard.sh, then terraform apply tfplan with empty jobs_image_uri
         ├─ build/push arm64 image → ECR  tag = <sha>-<attempt>
         ├─ plan-guard.sh, then terraform apply tfplan with that image URI
@@ -141,6 +142,8 @@ Logic:
 | `module.data_lake.aws_ecr_repository.jobs` **exists** | Skip bootstrap; jobs already have an ECR home |
 | Job Lambdas exist **but** ECR does **not** | **Refuse** empty-URI apply (error) |
 | Neither (true first bootstrap) | `plan-guard.sh`, then `terraform apply -input=false -auto-approve tfplan` once to create lake/ECR/base stack ([#323](https://github.com/ram290476/investor-dashboard/issues/323)) |
+
+Before that decision, and before either plan, the workflow shows `module.audit_logging.aws_iam_service_linked_role.config`. When the show output is `# <address>: (tainted)`, it runs `terraform untaint` on that address only. A missing or clean address is a no-op ([#322](https://github.com/ram290476/investor-dashboard/issues/322), Deploy [40583860493](https://github.com/ram290476/investor-dashboard/actions/runs/40583860493)).
 
 **Why this matters:** `module.jobs` enables nothing when `jobs_image_uri` is empty. A later apply with an empty URI **destroys** every job Lambda, schedule, and related IAM. That bite Deploy run `37496345092`; the array-based check and the refuse-if-empty apply later are the fix ([Deployment issues](Deployment-issues), [Build issues](Build-issues)).
 

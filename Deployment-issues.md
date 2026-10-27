@@ -139,6 +139,14 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
 | **Cause** | Provider `default_tags` were applied to `aws_iam_service_linked_role`, which calls `iam:TagRole`. The deploy role may tag only `invdash-*` roles. `check-plan-destroys.sh` blocked a delete or replace only when the count was above `MAX_DESTROY` (default 10), or when the resource was a Lambda function or CloudWatch log group, so one replace was allowed. |
 | **Remediation** | [#322](https://github.com/ram290476/investor-dashboard/issues/322) imports the service-linked role with an untagged provider alias and points the recorder `role_arn` at it. [#323](https://github.com/ram290476/investor-dashboard/issues/323) blocks every delete or replace unless `ALLOW_DESTROY` is exactly `true`, and aborts on a plan that cannot be parsed. Bootstrap and the jobs apply both go through `plan-guard.sh` before `terraform apply tfplan`. The custom Config role stays until a later change so this plan does not destroy it. |
 
+## Tainted Config service-linked role ([#322](https://github.com/ram290476/investor-dashboard/issues/322))
+
+| | |
+|---|---|
+| **Symptom** | Deploy [40583860493](https://github.com/ram290476/investor-dashboard/actions/runs/40583860493) after PR #324 (`e3b4f9d`) planned 1 to add, 23 to change, 1 to destroy. The destroy gate refused `module.audit_logging.aws_iam_service_linked_role.config` (`[delete,create]`, "is tainted, so must be replaced"). |
+| **Cause** | The failed apply in [40567560827](https://github.com/ram290476/investor-dashboard/actions/runs/40567560827) left that address tainted in remote state. The import is a no-op once the address is already in state, so the taint remained. In AWS provider 6.67, `description` is not ForceNew; the replace is the taint. |
+| **Remediation** | [PR #325](https://github.com/ram290476/investor-dashboard/pull/325): after `terraform init` and before either plan, if `terraform state show` prints `# module.audit_logging.aws_iam_service_linked_role.config: (tainted)`, the workflow runs `terraform untaint` on that address only. A missing or clean address does nothing and does not fail the run. The destroy gate is unchanged. Description stays unset so the plan does not call `iam:UpdateRole`. |
+
 ## Hard rules (do not repeat)
 
 1. Never apply a plan that destroys the jobs stack because `jobs_image_uri` is empty or wrong.  
