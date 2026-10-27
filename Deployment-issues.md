@@ -147,6 +147,14 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
 | **Cause** | The failed apply in [40567560827](https://github.com/ram290476/investor-dashboard/actions/runs/40567560827) left that address tainted in remote state. The import is a no-op once the address is already in state, so the taint remained. In AWS provider 6.67, `description` is not ForceNew; the replace is the taint. |
 | **Remediation** | [PR #325](https://github.com/ram290476/investor-dashboard/pull/325): after `terraform init` and before either plan, if `terraform state show` prints `# module.audit_logging.aws_iam_service_linked_role.config: (tainted)`, the workflow runs `terraform untaint` on that address only. A missing or clean address does nothing and does not fail the run. The destroy gate is unchanged. Description stays unset so the plan does not call `iam:UpdateRole`. |
 
+## Config recorder cannot pass the service-linked role ([#322](https://github.com/ram290476/investor-dashboard/issues/322))
+
+| | |
+|---|---|
+| **Symptom** | Deploy [40589041281](https://github.com/ram290476/investor-dashboard/actions/runs/40589041281) after PR #325 (`b5a0b93`) untainted the Config role and planned 0 to add, 23 to change, 0 to destroy. Apply then failed updating `aws_config_configuration_recorder.invdash-recorder`: `invdash-terraform-deploy` is not allowed `iam:PassRole` on `arn:aws:iam::308639168050:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig`. |
+| **Cause** | `iam-for-this-stack` allows `iam:PassRole` only on `invdash-*` roles. The service-linked role is outside that set. The deploy role has no permissions boundary. `invdash-workload-boundary` applies to `invdash-*` roles and is not what blocked this call. |
+| **Remediation** | [PR #326](https://github.com/ram290476/investor-dashboard/pull/326) grants `iam:PassRole` on that exact ARN with `iam:PassedToService` = `config.amazonaws.com`. The root stack in `infra/terraform` owns the policy (`module.github_deploy[0].aws_iam_role_policy.iam_for_stack`). `NoSelfModification` denies the deploy role `iam:PutRolePolicy` on itself, so the deploy workflow cannot apply the change. An administrator runs, from `infra/terraform`: `terraform apply -target='module.github_deploy[0].aws_iam_role_policy.iam_for_stack'`. That plan is an in-place update (0 to add, 1 to change, 0 to destroy). Then rerun the deploy. |
+
 ## Hard rules (do not repeat)
 
 1. Never apply a plan that destroys the jobs stack because `jobs_image_uri` is empty or wrong.  
