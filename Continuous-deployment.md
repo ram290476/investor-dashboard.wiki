@@ -30,9 +30,10 @@ push / merge to main
         ▼
  OIDC → assume invdash-terraform-deploy
         │
-        ├─ (bootstrap only) terraform apply with empty jobs_image_uri
+        ├─ (bootstrap only) plan-guard.sh, then terraform apply tfplan with empty jobs_image_uri
         ├─ build/push arm64 image → ECR  tag = <sha>-<attempt>
-        ├─ terraform apply with that image URI
+        ├─ plan-guard.sh, then terraform apply tfplan with that image URI
+        ├─ tag the applied digest deployed-<tag> ([#322](https://github.com/ram290476/investor-dashboard/issues/322))
         ├─ write apps/web/config.json from terraform output
         ├─ s3 sync static site + CloudFront invalidation
         └─ curl site URL + config.json smoke checks
@@ -139,7 +140,7 @@ Logic:
 |-----------------|--------|
 | `module.data_lake.aws_ecr_repository.jobs` **exists** | Skip bootstrap; jobs already have an ECR home |
 | Job Lambdas exist **but** ECR does **not** | **Refuse** empty-URI apply (error) |
-| Neither (true first bootstrap) | `terraform apply -auto-approve -var='jobs_image_uri='` once to create lake/ECR/base stack |
+| Neither (true first bootstrap) | `plan-guard.sh`, then `terraform apply -input=false -auto-approve tfplan` once to create lake/ECR/base stack ([#323](https://github.com/ram290476/investor-dashboard/issues/323)) |
 
 **Why this matters:** `module.jobs` enables nothing when `jobs_image_uri` is empty. A later apply with an empty URI **destroys** every job Lambda, schedule, and related IAM. That bite Deploy run `37496345092`; the array-based check and the refuse-if-empty apply later are the fix ([Deployment issues](Deployment-issues), [Build issues](Build-issues)).
 
@@ -171,9 +172,13 @@ Sets `JOBS_IMAGE_URI` for the next step.
 
 ```text
 # Refuse apply if JOBS_IMAGE_URI is empty (would destroy jobs)
-terraform apply -input=false -auto-approve -var="jobs_image_uri=${JOBS_IMAGE_URI}"
+bash scripts/plan-guard.sh -var="jobs_image_uri=${JOBS_IMAGE_URI}"
+terraform apply -input=false -auto-approve tfplan
+APPLY_SUCCEEDED=1 bash scripts/tag-deployed-image.sh ...
 terraform output -json site_runtime_config > ../../apps/web/config.json
 ```
+
+`plan-guard.sh` refuses any delete or replace unless `ALLOW_DESTROY` is exactly `true` ([#323](https://github.com/ram290476/investor-dashboard/issues/323)). The tag step runs only after that apply exits 0, so the live digest gets a `deployed-` tag ([#322](https://github.com/ram290476/investor-dashboard/issues/322)).
 
 Also exports `SITE_BUCKET` and `CLOUDFRONT_DISTRIBUTION_ID` from `terraform output -json site`.
 

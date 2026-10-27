@@ -131,6 +131,14 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
 4. Check alarms (`invdash-lambda-errors`, `failed-runs`, `throttles`, `site-api-5xx`, `prefs-api-serving-read-failed`) and the quota status.  
    Results: all alarms OK except `dlq-not-empty` (pending re-evaluation). `lambda-errors` at 3:46 PM PT came from short-interest (pre-#179); 5:41 PM and 6:41 PM PT came from `invdash-regulatory-feeds` (polars `ComputeError` on name strings), which is still failing hourly and is NOT fixed by these PRs. Quota: CASE_CLOSED at 12:23 PM PT; account concurrency is now 1000. Reserved concurrency for prefs-api is not set yet.
 
+## Config role tagging and a one-resource replace ([#322](https://github.com/ram290476/investor-dashboard/issues/322), [#323](https://github.com/ram290476/investor-dashboard/issues/323))
+
+| | |
+|---|---|
+| **Symptom** | Deploy [40567560827](https://github.com/ram290476/investor-dashboard/actions/runs/40567560827) after PR #321 (`abed0b8`) partly applied, then failed `AccessDenied iam:TagRole`. `AWSServiceRoleForConfig` exists in account `308639168050` (us-west-1) and was not in Terraform state. The Config recorder still used the custom role. The same plan replaced `aws_ecr_lifecycle_policy` with `ALLOW_DESTROY=false`. The `deployed-` ECR tag step did not run, so the site stayed on `?v=94df604`. |
+| **Cause** | Provider `default_tags` were applied to `aws_iam_service_linked_role`, which calls `iam:TagRole`. The deploy role may tag only `invdash-*` roles. `check-plan-destroys.sh` blocked a delete or replace only when the count was above `MAX_DESTROY` (default 10), or when the resource was a Lambda function or CloudWatch log group, so one replace was allowed. |
+| **Remediation** | [#322](https://github.com/ram290476/investor-dashboard/issues/322) imports the service-linked role with an untagged provider alias and points the recorder `role_arn` at it. [#323](https://github.com/ram290476/investor-dashboard/issues/323) blocks every delete or replace unless `ALLOW_DESTROY` is exactly `true`, and aborts on a plan that cannot be parsed. Bootstrap and the jobs apply both go through `plan-guard.sh` before `terraform apply tfplan`. The custom Config role stays until a later change so this plan does not destroy it. |
+
 ## Hard rules (do not repeat)
 
 1. Never apply a plan that destroys the jobs stack because `jobs_image_uri` is empty or wrong.  
