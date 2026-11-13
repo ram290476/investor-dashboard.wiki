@@ -76,6 +76,8 @@ The prefs-api Lambda serves user preferences (DynamoDB) and emits `ticker-added`
 ## 4. Planned collectors (issue [#41](https://github.com/ram290476/investor-dashboard/issues/41))
 
 > **Update, Oct 10, 2026:** all five collectors below were built and merged on Oct 7 (PRs [#42](https://github.com/ram290476/investor-dashboard/pull/42), [#43](https://github.com/ram290476/investor-dashboard/pull/43) and [#47](https://github.com/ram290476/investor-dashboard/pull/47)), and D1 followed in [#55](https://github.com/ram290476/investor-dashboard/pull/55). The table is kept as the original design record. See [section 7](#7-problems-encountered-and-fixes) for what happened when they went live.
+>
+> **Update, [#330](https://github.com/ram290476/investor-dashboard/issues/330):** H2 keeps one `curated/news_articles/date=<day>/articles.parquet` per day and rewrites a `curated/news_daily` ticker/year partition only when its rows change. `dashboard-build` no longer publishes on every Job Finished event. A weekday schedule at :45 of 7, 9, 11, 13, 15, 17, 19 and 21 ET publishes when a job event has marked the dashboard pending.
 
 These ids are in `status_feed.JOBS`, but no Lambda or terraform job exists for them yet, so the panel shows "not yet collected". Full design: issue #41.
 
