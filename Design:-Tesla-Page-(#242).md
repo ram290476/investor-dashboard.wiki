@@ -2,9 +2,11 @@ Design for [#242](https://github.com/ram290476/investor-dashboard/issues/242). S
 
 *Oct 18, 2026 (PT).*
 
-The Research tab (formerly Deep dive) shipped after this design. Pattern detection on every catalog series is [PR #280](https://github.com/ram290476/investor-dashboard/pull/280). The Oct 26, 2026 weekly pattern cycle is [issue #318](https://github.com/ram290476/investor-dashboard/issues/318), shipped in [PR #319](https://github.com/ram290476/investor-dashboard/pull/319). The Nov 3 and Nov 10, 2026 cycle is [issue #331](https://github.com/ram290476/investor-dashboard/issues/331). Repo write-up: `docs/deep-dive.md`.
+The Research tab (formerly Deep dive) shipped after this design. Pattern detection on every catalog series is [PR #280](https://github.com/ram290476/investor-dashboard/pull/280). The Oct 26, 2026 weekly pattern cycle is [issue #318](https://github.com/ram290476/investor-dashboard/issues/318), shipped in [PR #319](https://github.com/ram290476/investor-dashboard/pull/319). The Nov 3 and Nov 10, 2026 cycle is [issue #331](https://github.com/ram290476/investor-dashboard/issues/331), shipped in [PR #332](https://github.com/ram290476/investor-dashboard/pull/332). Repo write-up: `docs/deep-dive.md`.
 
 Deploy [40542395958](https://github.com/ram290476/investor-dashboard/actions/runs/40542395958) (Oct 27, 2026) applied `0 to add, 22 to change, 0 to destroy`. The live site serves `styles.css?v=94df604` and `app.js?v=94df604`, and `/deep-dive.js?v=94df604` includes the empty-panel hide and the "Pattern detection / Not a forecast" label. A signed-in screenshot of the new operating-income card is not in this wiki: `#stock/TSLA/research` stays on the Cognito sign-in wall without an invited account, so `images/issue-318-after.png` was not added.
+
+Deploy [43370371297](https://github.com/ram290476/investor-dashboard/actions/runs/43370371297) (Nov 13, 2026) applied `Plan: 0 to add, 22 to change, 0 to destroy` and finished `Apply complete! Resources: 0 added, 22 changed, 0 destroyed.` The destroy gate passed with 0 delete/replace actions. The live site serves `styles.css?v=6e20ad7` and `app.js?v=6e20ad7`. The post-apply backfill returned StatusCode 200 for company-IR collect, extract, deep-dive collect, and serve. Deep-dive collect included GOOG and did not include EVGO, same as the Oct 24 collect list. No signed-in screenshot of the new Alphabet or EVgo cards was added, for the same sign-in reason.
 
 ## Screenshots
 
