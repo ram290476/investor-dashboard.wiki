@@ -20,6 +20,10 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Vulnerability Fixes](Vulnerability-Fixes) — every round of security fixes for the images and dependencies (first round: Inspector scan of Oct 14 2026, #221 / PR #222): a table of each CVE with before and fixed versions and status, how the fix was verified, and the checks to run after deploy
 - [Build issues](Build-issues) — CI, image, and PR check failures with remediations
 - [Deployment issues](Deployment-issues) — Terraform, OIDC Deploy, Cognito/site cutover issues with remediations
+- AWS infrastructure (cost cut of Dec 1, 2026, [#337](https://github.com/ram290476/investor-dashboard/issues/337) / [PR #338](https://github.com/ram290476/investor-dashboard/pull/338); estimated about $30/mo → about $8–11/mo)
+  - [AWS security services](AWS-Security-Services): Security Hub (no NIST standard), Inspector (ECR only), GuardDuty (detector only), Config (daily)
+  - [AWS encryption and KMS](AWS-Encryption-and-KMS): lake on SSE-S3, DR replica key pending deletion, which keys remain and why
+  - [AWS monitoring: canary and Config](AWS-Monitoring-Canary-and-Config): hourly Synthetics canary, Config daily recording
 
 ## Reports
 
