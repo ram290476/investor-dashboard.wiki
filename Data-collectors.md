@@ -381,3 +381,4 @@ The Data refresh panel shows the next **Company IR collect** run as **Tue Oct 13
 
 - [Implementation plan: trend metrics serving layer (#26)](Implementation:-trend-metrics-serving-layer-(%2326)) — daily FRED macro (D1), M1 release-series fix, trend-metrics refactor, triggers and schema v3.
 - [Company-specific ticker page](Company-specific-ticker-page) — the per-stock page that `serving/stock/<T>.json` feeds: panels, proposed vs approved, and the metric approval how-to.
+- [Proposal: move data collection and Parquet generation from AWS to Hybrido local (cut KMS cost) (#337)](https://github.com/ram290476/investor-dashboard/issues/337) — proposal only; needs Ram's approval before any implementation. Re-home collectors and Parquet generation onto Hybrido's local Factory setup, sync outputs up to S3, and cut lake-path KMS charges (estimate, verify in Cost Explorer).
