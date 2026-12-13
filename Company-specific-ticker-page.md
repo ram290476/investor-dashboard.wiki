@@ -435,7 +435,7 @@ The route, Lambda permission and IAM write permission were already correct after
 | Red message "Only an admin can change metric review status" | **403**. Before PR #167 is deployed, this happens even for real admins (see [8.7](#87-known-issue-approve-does-not-change-the-state-on-the-live-site)). After it, check the group and the account as above. |
 | "Ticker is not in your watchlist" | **403**. Approvals are watchlist-scoped. Add the ticker under Account → My tickers. |
 | "Metric is not on this company page" | **404**. The metric isn't in `serving/stock/<T>.json` yet. Wait for the next Q2S serve. |
-| "The metric review could not be saved. Try again in a minute." | **502/503 `CATALOG_WRITE_FAILED`**: an S3 write failed (IAM `WriteMetricReview`, KMS, or throttling). The `invdash-prefs-api-catalog-write-failed` alarm fires. |
+| "The metric review could not be saved. Try again in a minute." | **502/503 `CATALOG_WRITE_FAILED`**: an S3 write failed (IAM `WriteMetricReview`, KMS, or throttling). The log line still feeds the `CATALOG_WRITE_FAILED` metric filter. The `invdash-prefs-api-catalog-write-failed` alarm was removed ([#354](https://github.com/ram290476/investor-dashboard/issues/354)). |
 | "Dashboard data is being rebuilt; try again in a minute." | `SERVING_READ_FAILED` / `SERVING_DOCUMENT_INVALID`: the serving file or catalog couldn't be read. |
 | Approved, then a reload shows Pending review again | Check `catalog/<T>.json` in the lake for `status: approved`. If it's there, the next serve republishes it. If not, the write didn't happen; check the logs. |
 | Approved, but it's not in the dashboard Fundamentals overlay | Only numeric quarterly series with a period-end date become overlays (`mergeCompanyFundamentals`). Reload the dashboard. |

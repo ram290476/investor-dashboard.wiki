@@ -374,7 +374,7 @@ Each security issue, configuration issue, and recurring error has its remediatio
 |---|---|---|---|
 | **invdash-lambda-errors**: "Any job Lambda errored in two consecutive 15-minute windows" | AWS/Lambda `Errors`, Sum ≥ 1 for 2 of 2 × 900 s (no dimensions, so it covers every function) | **Oct 8 10:00 PM** ALARM→OK (no earlier ALARM email in mailbox) · **Oct 9 2:01 PM** OK→ALARM (3.0 @1:31 PM, 2.0 @1:46 PM) · **2:03 PM** →OK · **4:31 PM** OK→ALARM (4.0 @4:01 PM, 5.0 @4:16 PM) · **4:34 PM** →OK | **OK** (recurring) |
 | **invdash-site-api-5xx**: "Site API returned 5xx errors in two consecutive 5-minute windows" | AWS/ApiGateway `5xx`, Sum ≥ 1 for 2 of 2 × 300 s, ApiId `rsr4pm3622`, stage `$default` | **Oct 9 11:58 PM** OK→ALARM (1.0 @11:48 PM, 2.0 @11:53 PM) · **11:59 PM** →OK (0.0 @11:54 PM) | **OK** |
-| invdash-prefs-api-internal, -prefs-store-unavailable, -serving-read-failed, -serving-document-invalid, -ticker-added-publish-failed, -sts-unavailable | invdash/prefs-api custom metrics, Sum ≥ 1 in 1 × 300 s, missing data treated as NonBreaching | **Oct 10 1:08–1:09 AM** INSUFFICIENT_DATA→OK | **OK.** These are newly created alarms. |
+| invdash-prefs-api-internal, -prefs-store-unavailable, -serving-read-failed, -serving-document-invalid, -ticker-added-publish-failed, -sts-unavailable | invdash/prefs-api custom metrics, Sum ≥ 1 in 1 × 300 s, missing data treated as NonBreaching | **Oct 10 1:08–1:09 AM** INSUFFICIENT_DATA→OK | **OK.** These are newly created alarms. [#354](https://github.com/ram290476/investor-dashboard/issues/354) later keeps alarms only for `internal` and `serving-read-failed`. |
 
 **Source emails:** 13 CloudWatch emails, from Oct 8, 10:00 PM PT to Oct 10, 1:09 AM PT. 8 were in the inbox (site-api-5xx ×2, prefs-api ×6). The 5 lambda-errors emails had already been archived.
 
@@ -496,3 +496,5 @@ Each security issue, configuration issue, and recurring error has its remediatio
     2. Add an EventBridge rule on `source = aws.guardduty` with `severity >= 7` → `invdash-security-alerts`.
     3. Add an AWS Health rule on `source = aws.health` → `invdash-ops-alerts`.
     4. **Verify:** `aws guardduty create-sample-findings` produces one email.
+
+  Later: [#354](https://github.com/ram290476/investor-dashboard/issues/354) suspends the us-west-1 detector on purpose (12:16 PM PT on Dec 13, 2026). The `guardduty-findings` rule already exists and stays. The "enable GuardDuty" step above is the Oct 10 recommendation, superseded by that decision.

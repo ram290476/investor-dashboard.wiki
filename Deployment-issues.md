@@ -128,7 +128,7 @@ Account / region context: AWS `308639168050`, primary `us-west-1`, deploy role `
    Results: 118 messages purged at 7:25:57 PM PT; queue at 0 by 7:27 PM PT.
 3. Rerun `invdash-short-interest` and `invdash-news-sentiment` (#177 all-ticker news check).  
    Results: short-interest returned 200 with no new FINRA dates (empty reply handled). news-sentiment returned 200, 102 rows; all 12 watchlist tickers have RSS headlines. Finnhub has returned empty lists since 6:16 PM PT (suspected date-window issue, unconfirmed).
-4. Check alarms (`invdash-lambda-errors`, `failed-runs`, `throttles`, `site-api-5xx`, `prefs-api-serving-read-failed`) and the quota status.  
+4. Check alarms (`invdash-lambda-errors`, `failed-runs`, `throttles`, `site-api-5xx`, `prefs-api-serving-read-failed`) and the quota status. (`invdash-lambda-throttles` was later removed in [#354](https://github.com/ram290476/investor-dashboard/issues/354); this Oct 13 check used it while it still existed.)  
    Results: all alarms OK except `dlq-not-empty` (pending re-evaluation). `lambda-errors` at 3:46 PM PT came from short-interest (pre-#179); 5:41 PM and 6:41 PM PT came from `invdash-regulatory-feeds` (polars `ComputeError` on name strings), which is still failing hourly and is NOT fixed by these PRs. Quota: CASE_CLOSED at 12:23 PM PT; account concurrency is now 1000. Reserved concurrency for prefs-api is not set yet.
 
 ## Config role tagging and a one-resource replace ([#322](https://github.com/ram290476/investor-dashboard/issues/322), [#323](https://github.com/ram290476/investor-dashboard/issues/323))

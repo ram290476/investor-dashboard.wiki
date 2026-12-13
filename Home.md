@@ -21,7 +21,7 @@ DNS for `vellamsetti.com` is at GoDaddy, not Route 53. Terraform requests the AC
 - [Build issues](Build-issues) — CI, image, and PR check failures with remediations
 - [Deployment issues](Deployment-issues) — Terraform, OIDC Deploy, Cognito/site cutover issues with remediations
 - AWS infrastructure (cost cut of Dec 1, 2026, [#337](https://github.com/ram290476/investor-dashboard/issues/337) / [PR #338](https://github.com/ram290476/investor-dashboard/pull/338); estimated about $30/mo → about $8–11/mo)
-  - [AWS security services](AWS-Security-Services): Security Hub (no NIST standard), Inspector (ECR only), GuardDuty (detector only), Config (daily)
+  - [AWS security services](AWS-Security-Services): Security Hub (no NIST standard), Inspector (ECR only), GuardDuty (detector suspended, [#354](https://github.com/ram290476/investor-dashboard/issues/354)), Config (daily)
   - [AWS encryption and KMS](AWS-Encryption-and-KMS): lake on SSE-S3, DR replica key pending deletion, which keys remain and why
   - [AWS monitoring: canary and Config](AWS-Monitoring-Canary-and-Config): hourly Synthetics canary, Config recording. Daily recording from the Dec 1 cut is reverted by [#349](https://github.com/ram290476/investor-dashboard/issues/349) (a periodic configuration item is $0.012, a continuous one is $0.003)
 

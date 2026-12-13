@@ -193,30 +193,28 @@ Alarm names are `invdash-<key>`. Every us-west-1 alarm sends both ALARM and OK n
 | Alarm | Metric | Fires when | What it means |
 |---|---|---|---|
 | `invdash-lambda-errors` | `AWS/Lambda Errors` (account-wide, Sum) | ≥ 1 in 2 consecutive 15-minute periods | A job Lambda is erroring repeatedly. Check the failing function's log group. |
-| `invdash-lambda-throttles` | `AWS/Lambda Throttles` (Sum) | ≥ 1 in one 15-minute period | Concurrency limit hit; runs are being throttled. |
 | `invdash-dlq-not-empty` | `AWS/SQS ApproximateNumberOfMessagesVisible` on the jobs DLQ (Max) | > 0 in 5 minutes | A job run failed all retries and is waiting in the dead-letter queue. |
-| `invdash-failed-runs` | `FailedRuns` (Sum) | ≥ 2 in one hour | Two or more source fetches failed (counted by `source_run()`). Use the saved query `invdash/failed-source-runs`. |
+| `invdash-failed-runs` | `FailedSources` (Sum) | ≥ 2 in one clock hour | Two or more sources failed in the same clock hour. Use the saved query `invdash/failed-source-runs`. |
 | `invdash-stale-p1-source` | `StaleP1Sources` (Max) | > 0 for 2 hours in a row | A P1 data source is older than its tier's max age. |
-| `invdash-rate-limit-headroom` | `RateLimitHeadroomPct` (Min) | < 20% in one hour | A provider's free-tier quota is more than 80% used. |
 | `invdash-freshness-slo-burn` | `FreshP1Ratio` (Avg, 6 h) | < 0.94 (1 − 6 × 1%) | Freshness SLO (99%) burning 6x too fast. |
 | `invdash-dashboard-payload-size` | `DashboardRawBytes` (Max, 6 h) | > 4,194,304 bytes | `serving/dashboard.json` is over 4 MiB, approaching the 6 MiB Lambda response limit. |
 | `invdash-canary-failing` * | `CloudWatchSynthetics SuccessPercent` | < 100 for 2 canary runs | External health check failed twice (site down or data stale). |
 | `invdash-availability-fast-burn` * | same | < 92.8% over 1 hour | Availability SLO (99.5%) burning 14.4x too fast. |
 | `invdash-availability-slow-burn` * | same | < 97% over 6 hours | Availability SLO burning 6x too fast. |
 
-\* Canary alarms exist only when `health_url` is set (`infra/terraform/variables.tf`, default `""`). It is empty in production, so the canary and these three alarms are off (15 alarms exist in us-west-1 today).
+\* Canary alarms exist only when `health_url` is set (`infra/terraform/variables.tf`, default `""`). It is empty in production, so the canary and these three alarms are off.
+
+[#354](https://github.com/ram290476/investor-dashboard/issues/354) removes nine alarms: `invdash-lambda-throttles`, `invdash-rate-limit-headroom`, `invdash-user-prefs-read-throttle`, `invdash-user-prefs-write-throttle`, `invdash-prefs-api-catalog-write-failed`, `invdash-prefs-api-ticker-added-publish-failed`, `invdash-prefs-api-prefs-store-unavailable`, `invdash-prefs-api-sts-unavailable`, and `invdash-prefs-api-serving-document-invalid`. The `RateLimitHeadroomPct` chart stays on the ops dashboard, with a 20% headroom line and no alarm. Log metric filters for the dropped prefs API codes stay (they are free). Production still has the nine alarms until that pull request is deployed with Ram's one-time `DEPLOY_ALLOW_DESTROY` override.
+
+After that deploy, Terraform manages nine alarms in us-west-1 (the six non-canary rows in the observability table, plus `invdash-site-api-5xx`, `invdash-prefs-api-serving-read-failed`, and `invdash-prefs-api-internal`) and `invdash-cloudfront-5xx` in us-east-1. Eight DynamoDB target-tracking alarms created by autoscaling sit outside Terraform. Those eight plus the ten Terraform alarms total 18 until `invdash-user-prefs` moves off autoscaling.
 
 **`infra/terraform/modules/user_prefs/main.tf`** (site API / preferences Lambda):
 
 | Alarm | Metric | Fires when | What it means |
 |---|---|---|---|
 | `invdash-site-api-5xx` | `AWS/ApiGateway 5xx` (ApiId, Stage `$default`) | ≥ 1 in 2 consecutive 5-minute periods | The site API returned server errors. |
-| `invdash-prefs-api-sts-unavailable` | `invdash/prefs-api STS_UNAVAILABLE` | ≥ 1 in 5 minutes | The API could not assume the preferences role (STS). |
 | `invdash-prefs-api-serving-read-failed` | `invdash/prefs-api SERVING_READ_FAILED` | ≥ 1 in 5 minutes | The API could not read a serving object (S3 or KMS). |
-| `invdash-prefs-api-prefs-store-unavailable` | `invdash/prefs-api PREFS_STORE_UNAVAILABLE` | ≥ 1 in 5 minutes | The API could not reach the preferences DynamoDB table. |
-| `invdash-prefs-api-serving-document-invalid` | `invdash/prefs-api SERVING_DOCUMENT_INVALID` | ≥ 1 in 5 minutes | A serving document was not valid JSON. |
 | `invdash-prefs-api-internal` | `invdash/prefs-api INTERNAL` | ≥ 1 in 5 minutes | Unexpected error in the API. |
-| `invdash-prefs-api-ticker-added-publish-failed` | `invdash/prefs-api TICKER_ADDED_PUBLISH_FAILED` | ≥ 1 in 5 minutes | Preferences saved, but the `TickerAdded` event (backfill) could not be published. |
 
 **`infra/terraform/modules/us_east_1/main.tf`**:
 
@@ -226,17 +224,18 @@ Alarm names are `invdash-<key>`. Every us-west-1 alarm sends both ALARM and OK n
 
 ### 3.4 Metric filters (logs → metrics)
 
-The only log metric filters are in **`infra/terraform/modules/user_prefs/main.tf`**: `local.prefs_api_error_alarms` drives both `aws_cloudwatch_log_metric_filter.prefs_api_error` and `aws_cloudwatch_metric_alarm.prefs_api_error` (one filter and one alarm per code).
+The only log metric filters are in **`infra/terraform/modules/user_prefs/main.tf`**: `local.prefs_api_error_metrics` drives `aws_cloudwatch_log_metric_filter.prefs_api_error` (one filter per code). `local.prefs_api_error_alarms` is the subset `SERVING_READ_FAILED` and `INTERNAL`, and that subset drives `aws_cloudwatch_metric_alarm.prefs_api_error` ([#354](https://github.com/ram290476/investor-dashboard/issues/354)).
 
 - Log group: the site API function's group (`aws_cloudwatch_log_group.api_fn`).
 - Filter name: `invdash-prefs-api-<code in lower-kebab>`, for example `invdash-prefs-api-serving-read-failed`.
 - Pattern: a JSON filter, `{ ($.event = "<event>") && ($.code = "<CODE>") }`. A quoted-term pattern such as `"event": "x"` is rejected by PutMetricFilter, and `services/data-jobs/tests/test_prefs_api_metric_filters.py` checks the filters against what `_log_event` prints.
 - Metric: name `<CODE>`, namespace `invdash/prefs-api`, value `1` per matching line.
 
-| Code (map key) | `event` matched |
-|---|---|
-| `STS_UNAVAILABLE`, `SERVING_READ_FAILED`, `PREFS_STORE_UNAVAILABLE`, `SERVING_DOCUMENT_INVALID`, `INTERNAL` | `prefs_api_error` |
-| `TICKER_ADDED_PUBLISH_FAILED` | `ticker_added_publish_failed` |
+| Code (map key) | `event` matched | Alarm |
+|---|---|---|
+| `STS_UNAVAILABLE`, `PREFS_STORE_UNAVAILABLE`, `SERVING_DOCUMENT_INVALID`, `CATALOG_WRITE_FAILED` | `prefs_api_error` | Filter only (#354) |
+| `SERVING_READ_FAILED`, `INTERNAL` | `prefs_api_error` | Filter and alarm |
+| `TICKER_ADDED_PUBLISH_FAILED` | `ticker_added_publish_failed` | Filter only (#354) |
 
 `modules/observability/main.tf` has **no** metric filters. Job metrics come from Powertools embedded metrics (EMF) in `services/data-jobs/src/app/observability.py`, not from log filters. It also defines three saved Logs Insights queries: `invdash/failed-source-runs`, `invdash/slowest-sources`, `invdash/trace-one-run`.
 
@@ -248,7 +247,7 @@ AWS service events on the default bus are free, so these replace metric-filter a
 |---|---|---|
 | `invdash-iam-changes` | `invdash-security-alarms` | IAM user, access key, login profile, policy, trust-policy and MFA changes |
 | `invdash-risky-sign-in` | `invdash-security-alarms` | Root console sign-in, or any console sign-in without MFA |
-| `invdash-guardduty-findings` | `invdash-security-alarms` | GuardDuty findings, severity ≥ 4 (medium and above) |
+| `invdash-guardduty-findings` | `invdash-security-alarms` | GuardDuty findings, severity ≥ 4 (medium and above). The rule stays. The detector is suspended ([#354](https://github.com/ram290476/investor-dashboard/issues/354)), so it emits no new findings until `enable_guardduty` is true |
 | `invdash-securityhub-high` | `invdash-security-alarms` | New, active Security Hub findings rated HIGH or CRITICAL |
 | `invdash-inspector-high` | `invdash-security-alarms` | Active Inspector findings rated HIGH or CRITICAL |
 | `invdash-audit-tampering` | `invdash-security-alarms` | Attempts to stop or weaken CloudTrail, Config, GuardDuty, Security Hub, KMS or Inspector |
@@ -288,14 +287,14 @@ Log retention is `log_retention_days` (default 400) and log groups are encrypted
 
 **A. New error code in the site API (log line → filter → alarm):**
 1. In `prefs_api.py`, call `_log_event("<event>", route, method, exc, "<NEW_CODE>")` where the failure happens. Keep the fixed keys and add no free text.
-2. In `infra/terraform/modules/user_prefs/main.tf`, add an entry to `local.prefs_api_error_alarms`:
+2. In `infra/terraform/modules/user_prefs/main.tf`, add an entry to `local.prefs_api_error_metrics`:
    ```hcl
    NEW_CODE = {
      event       = "prefs_api_error"
      description = "Site API <what went wrong>"
    }
    ```
-   This creates the filter `invdash-prefs-api-new-code`, the metric `invdash/prefs-api NEW_CODE`, and an alarm on the ops intake topic (`invdash-ops-alarms`).
+   This creates the filter `invdash-prefs-api-new-code` and the metric `invdash/prefs-api NEW_CODE`. To also alarm, add `"NEW_CODE"` to the `for` list in `local.prefs_api_error_alarms`. That alarm publishes to the ops intake topic (`invdash-ops-alarms`). Filters without an alarm are free.
 3. Extend `services/data-jobs/tests/test_prefs_api_metric_filters.py` if needed, then run `pytest`.
 
 **B. New metric alarm on a job or AWS metric:**
