@@ -262,7 +262,7 @@ IAM and root/global sign-in events only reach the us-east-1 bus. `modules/us_eas
 
 Also on the security intake topic: the **API key rotation check** Lambda (`modules/api_keys/main.tf`, code `services/data-jobs/src/functions/key_rotation_check/key_rotation_check.py`) runs daily (`check_schedule`). It publishes to `invdash-security-alarms` (issue key `key-rotation`) when a key is overdue, due soon (`remind_days`), or never stored (Mondays). The notifier then emails it through `invdash-security-alerts`.
 
-Budget alerts (`modules/observability/main.tf`, `aws_budgets_budget.monthly`): AWS Budgets emails `alert_emails` directly at 80% actual and 100% forecast of `monthly_budget_usd` (default 40). These do not go through SNS and are not capped.
+Budget alerts (`modules/observability/main.tf`, `aws_budgets_budget.monthly`): AWS Budgets emails `alert_emails` directly at 80% actual and 100% forecast of `monthly_budget_usd` (default 15, [#345](https://github.com/ram290476/investor-dashboard/issues/345)). These do not go through SNS and are not capped. Deploy production copies the `TERRAFORM_TFVARS` secret into `terraform.tfvars` and removes only `site_domain`, so a `monthly_budget_usd` line in that secret overrides 15. If the secret still says 40, the applied cap stays 40 until the secret is changed.
 
 ### 3.6 Log events and structured `_log_event` JSON
 

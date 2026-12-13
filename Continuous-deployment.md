@@ -126,7 +126,7 @@ Assumes the deploy role for up to one hour.
 
 ### 5. Prepare Terraform configuration
 
-Writes `backend.tf` and `terraform.tfvars` from secrets (`umask 077`). Because the repo is **public**, every e-mail address found in tfvars is registered with `::add-mask::` so plan logs do not leak alert addresses.
+Writes `backend.tf` and `terraform.tfvars` from secrets (`umask 077`). Because the repo is **public**, every e-mail address found in tfvars is registered with `::add-mask::` so plan logs do not leak alert addresses. The workflow then drops any `site_domain` assignment. `monthly_budget_usd` is not dropped: a line in `TERRAFORM_TFVARS` overrides the default of 15 ([#345](https://github.com/ram290476/investor-dashboard/issues/345)).
 
 ### 6. Initialize and provision base infrastructure (bootstrap gate)
 

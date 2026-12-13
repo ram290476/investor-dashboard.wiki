@@ -11,6 +11,7 @@
 
 | Issue | Topic | Status |
 |---|---|---|
+| [#345](https://github.com/ram290476/investor-dashboard/issues/345) | AWS Budgets monthly cap lowered from $40 to $15 (`monthly_budget_usd`). Alerts stay 80% actual and 100% forecast. The `TERRAFORM_TFVARS` secret can still override the default. | **Open.** Code change only; not applied. |
 | [#182](https://github.com/ram290476/investor-dashboard/issues/182) | Red alarms: `invdash-failed-runs` (Census empty body) and `invdash-dlq-not-empty` (regulatory-feeds polars ComputeError); alert notifier suppresses OK emails (1 per alarm per hour, dedup ignores ALARM/OK) | **Closed** (Oct 14). Merged: [#186](https://github.com/ram290476/investor-dashboard/pull/186) regulatory-feeds schema, [#187](https://github.com/ram290476/investor-dashboard/pull/187) Census (BOPGS SA, empty body = no data), [#188](https://github.com/ram290476/investor-dashboard/pull/188) notifier dedup by state. **Oct 14 ~3:16 PM PT:** post-deploy `invdash-regulatory-feeds` job_finished success hourly since 9:25 AM PT (18/18 sources); `invdash-job-dlq` was already empty and was purged; `invdash-dlq-not-empty` OK. `invdash-failed-runs` still ALARM from gov-contracts D5 (SAM.gov HTTP 400, defense.gov Contracts 403), not regulatory-feeds. |
 | [#183](https://github.com/ram290476/investor-dashboard/issues/183) | prefs-api chart route AccessDenied / `SERVING_READ_FAILED` for missing `serving/chart_data/` (extends #178) | **Closed** (Oct 14). Merged [#185](https://github.com/ram290476/investor-dashboard/pull/185): `s3:ListBucket` on `serving/chart_data/*`, missing chart → 404 `CHART_NOT_READY`, ticker logged on chart-route errors. |
 | [#184](https://github.com/ram290476/investor-dashboard/issues/184) | news-sentiment Finnhub empty in the evening (date window); log ticker on empty fetches | **Closed** (Oct 14). Merged [#189](https://github.com/ram290476/investor-dashboard/pull/189): Finnhub window yesterday through today (ET), `finnhub_fetch` log with ticker and row count. |
@@ -151,6 +152,8 @@ Each security issue, configuration issue, and recurring error has its remediatio
      ```
   2. Turn on Cost Anomaly Detection: an AWS-services monitor plus a daily email subscription.
   3. **Verify:** AWS Budgets sends no confirmation email, so check the budget appears in the Budgets console. An anomaly-detection subscription produces alert emails only when it finds an anomaly.
+
+**Update ([#345](https://github.com/ram290476/investor-dashboard/issues/345)):** The budget resource now exists as `aws_budgets_budget.monthly`. `monthly_budget_usd` defaults to 15, with email at 80% actual and 100% forecast. The 50% actual alert in the steps above was not added. The example `limit_amount = "50"` above is the 10 Oct recommendation, not the current default. Deploy production still applies a `monthly_budget_usd` assignment from the `TERRAFORM_TFVARS` secret when one is present.
 
 ---
 
