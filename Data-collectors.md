@@ -16,6 +16,7 @@ Credentials: see **[Data collectors API keys](Data-collectors-API-keys)**. This 
   - publishes a **`Job Finished`** event with `{job, run_id, outcome, failed_sources}`.
 - **status-feed** (trigger `job:*`) merges each event into `serving/status.json` with conditional writes (If-Match ETag). `JOBS` in `status_feed.py` lists 16 job ids with display names, planned crons and calendars. A job that has never reported shows `status: never_run` and `last_run: null`.
 - **Data freshness panel** (`apps/web/app.js` → `renderStatus()`) shows one row per `status.jobs[]` entry and `formatTime(job.last_run)`. A null `last_run` displays as **"not yet collected"**.
+- **Hybrido:** issue [#347](https://github.com/ram290476/investor-dashboard/issues/347) is the plan to run all 22 `var.jobs` collectors on the Mac mini. Schedules, EventBridge rules, the deploy invoke, and release-day one-offs stay on AWS until the flags in that issue are set. The repo runbook is `docs/runbooks/hybrido-local-parquet.md`. Merging the code does not change production.
 
 ```mermaid
 flowchart LR
