@@ -263,6 +263,10 @@ Also on the security intake topic: the **API key rotation check** Lambda (`modul
 
 Budget alerts (`modules/observability/main.tf`, `aws_budgets_budget.monthly`): AWS Budgets emails `alert_emails` directly at 80% actual and 100% forecast of `monthly_budget_usd` (default 15, [#345](https://github.com/ram290476/investor-dashboard/issues/345)). These do not go through SNS and are not capped. Deploy production copies the `TERRAFORM_TFVARS` secret into `terraform.tfvars` and removes only `site_domain`, so a `monthly_budget_usd` line in that secret overrides 15. If the secret still says 40, the applied cap stays 40 until the secret is changed.
 
+[#346](https://github.com/ram290476/investor-dashboard/pull/346) merged on 26 Dec 2026 as `a4f04d4`. [Deploy run 52003923247](https://github.com/ram290476/investor-dashboard/actions/runs/52003923247) succeeded with plan `0 to add, 23 to change, 0 to destroy`. The plan refreshed `invdash-monthly` and did not change it, so the applied budget value already matched the live budget. The site serves `?v=a4f04d4` and shows the sign-in page. The signed-in dashboard was not opened.
+
+![Sign-in page after the a4f04d4 deploy](images/issue-345-signin.png)
+
 ### 3.6 Log events and structured `_log_event` JSON
 
 **Site API** (`services/data-jobs/src/functions/prefs_api/prefs_api.py`): `_log_event(event_name, route, method, exc, code)` prints one JSON object per line with fixed keys only (no request body, token, or exception text):
